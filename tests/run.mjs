@@ -50,7 +50,7 @@ await a.set('kiraya', 500); await a.set('adv', 5000);
 assert.match(await a.p.innerText('#tot'), /14,800[\s\S]*5,000[\s\S]*9,800[\s\S]*8,400[\s\S]*5,900/); ok('Total 14,800, baqaya 9,800, laagat 8,400, munafa 5,900');
 await a.act('voice'); await a.p.waitForTimeout(700); await a.act('voice'); await a.p.waitForSelector('audio[src]'); ok('Awaaz ka note');
 const [fc] = await Promise.all([a.p.waitForEvent('filechooser'), a.act('photo')]); await fc.setFiles(path.join(import.meta.dirname, '../native/icons/app.png')); await a.p.waitForSelector('img[src^=blob]'); ok('Tasveer');
-await a.act('savedesign'); await a.f('name', 'Murghi 4 khanay'); await a.ok(); await a.toast('Design save');
+await a.act('saveprod'); await a.f('name', 'Murghi 4 khanay'); await a.ok(); await a.toast('Product ban gaya');
 await a.act('saveorder'); await a.has('Order 101'); await a.has('Rs 9,800'); await a.shot('06-order'); await a.wide('order');
 await a.act('receipt'); await a.p.waitForSelector('.sheet img'); await a.shot('07-receipt');
 let [dl] = await Promise.all([a.p.waitForEvent('download'), a.yes()]); if (shots) await dl.saveAs(`${shots}/receipt.png`); ok('Receipt ki tasveer');
@@ -61,12 +61,23 @@ await a.act('back'); await a.go('report'); await a.has('Rs 5,900'); await a.act(
 await a.act('addexp', 'k'); await a.f('name', 'Bijli'); await a.f('amount', 1500); await a.ok(); await a.act('etab', 'n'); await a.act('addexp', 'n'); await a.f('name', 'Jaali kharab'); await a.f('amount', 400); await a.ok(); await a.has('Rs 400'); await a.act('back');
 await a.has('Rs 4,000'); await a.shot('08-munafa'); await a.wide('report'); ok('Net profit 14,300 - 8,400 - 1,500 - 400 = 4,000');
 // design dobara, quotation, phir order
-await a.go('home'); await a.act('new'); await a.act('usedesign'); await a.pick(0); assert.equal(await a.p.inputValue('[data-b="items.0.rate"]'), '3500'); await a.has('2,100'); await a.set('name', 'Bilal <b>Traders</b>'); await a.set('adv', 0); await a.act('savequote'); await a.has('Quotation 102');
-await a.act('confirmquote'); await a.set('adv', 1000); await a.act('saveorder'); await a.has('Order 102'); await a.has('Rs 2,500'); ok('Design, quotation se order, naam mein HTML mehfooz');
+await a.go('home'); await a.act('new'); await a.act('useprod'); await a.p.click('.sheet [data-v]'); assert.equal(await a.p.inputValue('[data-b="items.0.rate"]'), '3500'); await a.has('2,100'); assert.match(await a.p.innerText('#mun'), /1,400/); await a.set('name', 'Bilal <b>Traders</b>'); await a.set('adv', 0); await a.act('savequote'); await a.has('Quotation 102');
+await a.act('confirmquote'); await a.set('adv', 1000); await a.act('saveorder'); await a.has('Order 102'); await a.has('Rs 2,500'); ok('Product, quotation se order, naam mein HTML mehfooz');
 await a.act('cancel'); await a.yes(); await a.has('Cancel'); await a.act('back'); await a.go('khata'); await a.has('Rs 6,800'); await a.act('ktab', '1'); await a.has('Rs 1,000'); ok('Cancel par advance "dena" ban gaya');
 await a.act('addperson'); await a.pick('s'); await a.f('name', 'Jaali Store'); await a.f('old', 9000); await a.ok(); await a.has('In ko dena hai'); await a.act('ledger', '-1'); await a.f('amount', 4000); await a.ok(); await a.has('Rs 5,000'); await a.act('back'); await a.act('ktab', ''); await a.shot('09-khata'); await a.wide('khata'); ok('Supplier khata');
 await a.go('orders'); await a.act('tab', 'Sab'); await a.p.fill('#q', 'ahmed'); assert.equal(await a.p.locator('#res section').count(), 1); await a.shot('10-orders'); await a.wide('orders'); await a.go('home'); await a.shot('03-home');
 await a.p.reload(); await a.has('Ali Pinjra House'); await a.has('Rs 6,800'); ok('App band kar ke kholne par data mojood');
+
+// ---- products ----
+await a.go('products'); await a.has('Laagat 2,100'); await a.act('newprod'); await a.act('iname', 'Tota pinjra'); await a.set('name', 'Tota chhota');
+for (const [x, q, r] of [['Jaali', 6, 100], ['Mazdoori', 1, 400]]) { await a.act('addcost'); await a.f('name', x); await a.f('qty', q); await a.f('rate', r); await a.ok(); await a.p.waitForSelector('.sheet', { state: 'detached' }); }
+await a.act('percent'); await a.f('p', 50); await a.ok(); await a.p.waitForSelector('.sheet', { state: 'detached' }); assert.equal(await a.p.inputValue('[data-b="items.0.rate"]'), '1500'); assert.match(await a.p.innerText('#tot'), /1,000[\s\S]*1,500[\s\S]*50%[\s\S]*500/); await a.shot('14-product-form'); await a.wide('pform');
+await a.act('storeprod'); await a.has('Munafa 500'); await a.shot('13-products'); await a.wide('products'); ok('Product: laagat 1,000, 50% se rate 1,500');
+await a.p.locator('section', { hasText: 'Tota chhota' }).getByRole('button', { name: 'Order banayein' }).click(); await a.set('name', 'Rashid'); await a.set('items.0.qty', 3); assert.match(await a.p.innerText('#auto'), /3 x 1,000[\s\S]*3,000/);
+await a.act('additem'); await a.p.click('[data-act=useprod][data-v="1"]'); await a.p.click('.sheet [data-v]'); await a.p.waitForSelector('.sheet', { state: 'detached' }); await a.act('addcost'); await a.f('name', 'Extra tray'); await a.f('qty', 1); await a.f('rate', 250); await a.ok(); await a.p.waitForSelector('.sheet', { state: 'detached' });
+assert.match(await a.p.innerText('#tot'), /8,000[\s\S]*5,350[\s\S]*2,650/); await a.shot('15-order-product'); await a.act('saveorder'); await a.has('Order 103'); await a.has('2,650'); ok('Do products + extra kharcha: laagat 5,350, munafa 2,650');
+await a.act('back'); await a.go('home'); await a.p.click('[data-go=stock]'); await a.act('addmat'); await a.f('name', 'Jaali'); await a.f('rate', 100); await a.ok(); await a.has('Rate 100'); await a.p.click('[data-act=editmat]'); await a.f('rate', 120); await a.ok(); await a.yes(); await a.toast('2 product'); await a.act('back'); await a.go('products'); await a.has('Laagat 1,120'); await a.has('Laagat 2,300');
+await a.go('orders'); await a.p.locator('[data-order]', { hasText: 'Rashid' }).click(); await a.has('2,650'); await a.act('cancel'); await a.yes(); await a.p.waitForSelector('.tag.sx'); await a.act('back'); ok('Maal mehnga: products badle, purana order nahi');
 
 // ---- Key Maker ----
 const k = await phone('keymaker', T0); await k.shot('20-setup');
@@ -86,7 +97,7 @@ await a.act('back'); await a.p.click('[data-go=backup]'); [dl] = await Promise.a
 await a.act('back'); await a.p.click('[data-go=license]'); await a.act('giveback'); await a.yes(); const rc = await a.p.innerText('#rc'); await a.p.click('.sheet [data-x]'); await a.has('Muddat khatam');
 await a.p.fill('#key', key1); await a.act('usekey'); await a.toast('wapas ho chuka'); await a.act('back'); await a.act('back'); await a.act('new'); await a.toast('Muddat khatam'); ok('Wapas kiya license purane mobile par dobara nahi lagta, naya order band');
 await b.act('back'); await b.p.click('[data-go=backup]'); const [f2] = await Promise.all([b.p.waitForEvent('filechooser'), b.act('restore')]); await f2.setFiles(bk); await b.yes(); await b.toast('Hisaab wapas'); await b.has('Rs 6,800');
-await b.go('orders'); await b.act('tab', 'Sab'); await b.p.click('#res [data-order] >> nth=1'); await b.has('Order 101'); await b.p.waitForSelector('img[src^=blob]'); ok('Naye mobile par hisaab aur tasveer wapas');
+await b.go('orders'); await b.act('tab', 'Sab'); await b.p.click('#res [data-order] >> nth=2'); await b.has('Order 101'); await b.p.waitForSelector('img[src^=blob]'); ok('Naye mobile par hisaab aur tasveer wapas');
 await b.act('back'); await lic(b); await b.act('reqwa'); const ask2 = (await b.last()).split('?text=')[1];
 await k.act('move'); await k.f('t', ask2); await k.ok(); await k.f('c', 'ABCD-2345'); await k.ok(); await k.toast('Wapsi Code ghalat');
 await k.act('move'); await k.f('t', ask2); await k.ok(); await k.f('c', rc.toLowerCase()); await k.ok(); await k.toast('Naye mobile ki key'); await k.act('send'); await b.p.fill('#key', await k.last()); await b.act('usekey'); await b.has('Licensed'); ok('Mobile tabdeel: ghalat Wapsi Code radd, sahi par nayi lifetime key');
@@ -107,5 +118,7 @@ const putBack = async (mp) => { const [f] = await Promise.all([kb.p.waitForEvent
 await putBack('ghalat-password'); await kb.toast('Master Password ghalat'); await putBack('zahi-master-1'); await kb.has('Ali Pinjra House'); await kb.p.click('[data-go=settings]'); assert.equal(await kb.p.innerText('#pub'), pub); ok('Key Maker naye mobile par backup se poora wapas');
 // ---- doosra kaam, sada receipt ----
 const e = await phone('app', T0); await register(e, { gmail: 'z@gmail.com', cat: 'other', name: 'Shaheen Aluminium aur Sheesha Works Khairpur Tamewali' }); await e.act('new'); await e.set('name', 'Muhammad Abdul Rehman Qureshi Sahib'); await e.set('items.0.name', 'Bohat lamba naam wali khirki sheeshay ke sath do pallay wali'); await e.set('items.0.rate', 125000); await e.act('saveorder'); await e.act('receipt'); await e.p.waitForSelector('.sheet img'); [dl] = await Promise.all([e.p.waitForEvent('download'), e.yes()]); if (shots) await dl.saveAs(`${shots}/receipt2.png`); await e.wide('lamba naam'); ok('Doosra kaam aur sada receipt');
+const old = JSON.parse(fs.readFileSync(bk, 'utf8')); delete old.db.products; old.db.orders.forEach((o) => o.items.forEach((i) => delete i.costs)); old.db.saved.designs = [{ name: 'Purana design', item: { name: 'Murghi pinjra', l: '2', w: '3', h: '', u: 'ft', qty: '1', rate: '3000', f: {}, acc: [] }, costs: [{ name: 'Jaali', qty: 1, rate: 900 }] }]; fs.writeFileSync('/tmp/old.json', JSON.stringify(old));
+const g = await phone('app', T0); const [f4] = await Promise.all([g.p.waitForEvent('filechooser'), g.act('restore')]); await f4.setFiles('/tmp/old.json'); await g.yes(); await g.toast('Hisaab wapas'); await g.go('products'); await g.has('Purana design'); await g.has('Munafa 2,100'); await g.act('orderprod'); await g.has('Mere products'); ok('Version 1.0 ka purana data naye version mein chalta hai');
 await br.close(); Object.values(S).forEach((s) => s.close());
 assert.deepEqual(errors, []); console.log('Sab theek.');

@@ -7,6 +7,7 @@ Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User develo
 - `build.mjs` Capacitor ka Android project banata hai (`out/`, commit nahi hota). `native/WaShare.java` receipt ko WhatsApp chat mein kholta hai.
 - `npm test` poora safar browser mein chalata hai. Har push par GitHub Actions test + APK, release tag `test`.
 - Nayi category: `app/www/js/data.js`.
+- Products: laagat order mein copy hoti hai (`item.costs`), taake product badalne se purane order na badlein. `order.costs` us order ka extra kharcha hai.
 
 ## Pakke usool
 - License: ECDSA P-256. Private key sirf Key Maker ke andar banti hai. Repo, chat ya log mein KABHI nahi.
