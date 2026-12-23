@@ -164,8 +164,10 @@
     closeSheet = done;
     w.addEventListener('click', (e) => { if (e.target === w || e.target.closest('[data-x]')) return done(null); if (on) on(e, w, done); });
     document.body.append(w);
-    const f = w.querySelector('input:not([type=checkbox]),textarea,button'); if (f) f.focus();
+    const f = w.querySelector('input:not([type=checkbox]):not(.sfil),textarea,button'); if (f) f.focus();
   });
+  // lambi list mein talash
+  document.addEventListener('input', (e) => { if (!e.target.classList || !e.target.classList.contains('sfil')) return; const q = e.target.value.trim().toLowerCase(); e.target.closest('.sheet').querySelectorAll('[data-v]').forEach((b) => { b.style.display = b.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
   const UI = {
     toast(t, bad) {
       document.querySelectorAll('.toast').forEach((x) => x.remove());
@@ -174,11 +176,12 @@
     },
     confirm: (t, sub, yes = 'Haan', danger) => sheet(`<h2>${esc(t)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}<div class="two"><button class="btn line" data-x>Nahi</button><button class="btn ${danger ? 'red' : 'green'}" data-y>${esc(yes)}</button></div>`,
       (e, w, d) => e.target.closest('[data-y]') && d(true)),
-    pick: (t, list) => sheet(`<h2>${esc(t)}</h2>${list.map(([v, l]) => `<button class="btn line" data-v="${esc(v)}">${esc(l)}</button>`).join('')}<button class="btn plain" data-x>Band karein</button>`,
+    pick: (t, list) => sheet(`<h2>${esc(t)}</h2>${list.length > 8 ? '<input type="text" class="sfil" placeholder="Naam se dhoondein" aria-label="Naam se dhoondein">' : ''}${list.map(([v, l]) => `<button class="btn line" data-v="${esc(v)}">${esc(l)}</button>`).join('')}<button class="btn plain" data-x>Band karein</button>`,
       (e, w, d) => { const b = e.target.closest('[data-v]'); if (b) d(b.dataset.v); }),
     // fields: [{k,l,v,t:'num'|'date'|'tel'|'password'|'check'|'area'|'text', req, list, ph}]
-    form: (t, fields, okText = 'Save karein', sub) => sheet(`<h2>${esc(t)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}${fields.map(field).join('')}<div class="two"><button class="btn line" data-x>Band karein</button><button class="btn green" data-ok>${esc(okText)}</button></div>`,
+    form: (t, fields, okText = 'Save karein', sub, del) => sheet(`<h2>${esc(t)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}${fields.map(field).join('')}<div class="two"><button class="btn line" data-x>Band karein</button><button class="btn green" data-ok>${esc(okText)}</button></div>${del ? `<button class="btn plain neg" data-del>${esc(del)}</button>` : ''}`,
       (e, w, d) => {
+        if (e.target.closest('[data-del]')) return d({ del: true });
         if (!e.target.closest('[data-ok]')) return;
         const o = {};
         for (const f of fields) {

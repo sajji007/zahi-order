@@ -14,6 +14,9 @@ Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User develo
 
 - Urdu likhai `app/www/js/lang.js`: Roman lafz ba lafz Urdu. Naya lafz screen par aaye to wahan jorein. Grahak ka likha naam `U()` mein lapetein taake na badle.
 
+- Har len den ki line dabane se edit/delete. Delete `db.trash` mein 30 din rehta hai (`bin`, `untrash`), tabdeeli `db.log` mein (`jot`). Order wala customer mitaya nahi jata, `gone` ho jata hai. Permanent customer: `fixed`.
+- TEST keystore aur app id kabhi na badlein, user ko update purani app ke upar chahiye.
+
 ## Pakke usool
 - License: ECDSA P-256. Private key sirf Key Maker ke andar banti hai. Repo, chat ya log mein KABHI nahi.
 - TEST build: id `.test`, khuli keystore, Key Maker ka Public Code app mein haath se jurta hai.

@@ -67,3 +67,4 @@ textarea{resize:vertical}
 @font-face{font-family:"Noto Naskh Arabic";src:url(fonts/naskh.woff2);font-weight:400 700;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
 [dir=rtl] .fld,[dir=rtl] .sub,[dir=rtl] .note{line-height:1.6}
 [dir=rtl] .chip,[dir=rtl] .btn,[dir=rtl] .tag{line-height:1.35}
+.btn.neg{color:var(--r)}
