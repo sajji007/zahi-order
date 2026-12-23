@@ -1,0 +1,21 @@
+# Zahi Order aur Zahi Key Maker
+
+Zahi Tech (0301-8820444). Zahi Order: pinjra, welding, furniture jaise order par cheez banane walon ka offline Android app.
+Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User developer nahi; jawab Roman Urdu mein.
+
+- `shared/` dono apps ka code (crypto, storage, UI). `app/www`, `keymaker/www` har app. Koi framework ya bundler nahi.
+- `build.mjs` Capacitor ka Android project banata hai (`out/`, commit nahi hota). `native/WaShare.java` receipt ko WhatsApp chat mein kholta hai.
+- `npm test` poora safar browser mein chalata hai. Har push par GitHub Actions test + APK, release tag `test`.
+- Nayi category: `app/www/js/data.js`.
+
+## Pakke usool
+- License: ECDSA P-256. Private key sirf Key Maker ke andar banti hai. Repo, chat ya log mein KABHI nahi.
+- TEST build: id `.test`, khuli keystore, Key Maker ka Public Code app mein haath se jurta hai.
+- PROD build: `CHANNEL=prod`, `config.json` mein `publicKey`, aur apni keystore (GitHub Secrets). App id aur keystore kabhi na badlein, warna update aur Device Code toot jayenge.
+- Update se purana data kabhi na toote: `db` mein sirf naye khane jorein.
+- Laagat aur munafa receipt par kabhi na aayein. Munafa mein sirf deliver hue order; advance aur delivery kiraya shamil nahi.
+- Category pehle order ke baad lock; license ke baad naam aur Gmail bhi lock.
+
+## Baqi
+- Google login + Drive mein khudkar backup (Google Cloud OAuth client aur prod keystore ka SHA-1 chahiye). Abhi Gmail likha jata hai, backup file share se jati hai.
+- Prod signing key aur prod build. Play Store version (Google Play Billing) baad mein.

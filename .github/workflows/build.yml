@@ -1,0 +1,47 @@
+name: APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: apk
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      # TEST build: alag app id (.test) aur khuli test keystore. Grahak wali build ki key kabhi repo mein nahi aati.
+      ZAHI_KEYSTORE: ${{ github.workspace }}/native/test.keystore
+      ZAHI_KEYSTORE_PASS: zahitest
+      ZAHI_KEY_ALIAS: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Test
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          npm test
+      - name: Android project
+        run: node build.mjs
+      - name: APK
+        run: |
+          mkdir apk
+          for a in app keymaker; do (cd out/$a/android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease); done
+          cp out/app/android/app/build/outputs/apk/release/app-release.apk apk/ZahiOrder-test.apk
+          cp out/keymaker/android/app/build/outputs/apk/release/app-release.apk apk/ZahiKeyMaker-test.apk
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs apk/ZahiOrder-test.apk
+          ls -l apk
+      - name: Download link
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete test --yes --cleanup-tag || true
+          sleep 5
+          gh release create test apk/*.apk --target "$GITHUB_SHA" --prerelease --title "Test build $BUILD_NUMBER" --notes "Sirf test ke liye. Grahak ko na dein."

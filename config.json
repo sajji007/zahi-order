@@ -1,0 +1,8 @@
+{
+  "version": "1.0",
+  "publicKey": "",
+  "apps": {
+    "app": { "id": "pk.zahi.order", "name": "Zahi Order", "color": "#0B6B4F", "scripts": ["data", "receipt", "app"] },
+    "keymaker": { "id": "pk.zahi.keymaker", "name": "Zahi Key Maker", "color": "#14213D", "scripts": ["app"] }
+  }
+}
