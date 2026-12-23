@@ -1,11 +1,12 @@
 /* Zahi Order: order, laagat, munafa. Sab kuch mobile ke andar, bina internet ke. */
 (async function () {
   'use strict';
+  const U = (t) => '\u2060' + t + '\u2060'; // grahak ka apna likha: Urdu likhai mein na badle
   const { esc, num, money, dmy, iso, ic, UI, uid, kv, DAY } = Z;
   const CFG = window.CONFIG, TRIAL = 14, ST = ['Booked', 'Ban raha', 'Tayyar', 'Deliver'], NEXT = ['Banana shuru karein', 'Tayyar ho gaya', 'Deliver kar diya'];
   const KIND = { c: 'Customer', s: 'Supplier', w: 'Karigar' };
   const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const blank = () => ({ v: 1, shop: null, seq: 100, orders: [], people: [], ledger: [], exp: [], mats: [], products: [], cash: [], galla: null, remind: 3, pin: null, saved: { designs: [], extras: [], costs: [], fields: [] }, trial: 0, lic: '', released: [], seen: 0, shared: 0 });
+  const blank = () => ({ v: 1, shop: null, seq: 100, orders: [], people: [], ledger: [], exp: [], mats: [], products: [], cash: [], galla: null, remind: 3, pin: null, bid: '', drive: null, lang: 'ro', saved: { designs: [], extras: [], costs: [], fields: [] }, trial: 0, lic: '', released: [], seen: 0, shared: 0 });
   const $app = document.getElementById('app');
   let unlocked = false, away = 0;
   const SECRET = new Set(['report', 'khata', 'people', 'person', 'workers', 'galla', 'exp', 'products', 'pform', 'stock', 'settings', 'saved', 'backup', 'catalog']);
@@ -23,16 +24,17 @@
     if (!db) { const t = await Z.loadAuto(); if (t) try { db = JSON.parse(t); } catch (e) { /* kharab copy */ } }
     db = Object.assign(blank(), db || {}); migrate();
   };
-  let autoT;
+  let autoT, upT;
   const save = async () => {
     db.seen = Math.max(db.seen, Date.now());
     try { await kv.set('db', db); } catch (e) { UI.toast('Save nahi hua! Mobile ki storage dekhein', true); throw e; }
     clearTimeout(autoT); autoT = setTimeout(() => Z.saveAuto(JSON.stringify(db)).catch(() => {}), 800);
+    if (db.drive) { db.drive.dirty = 1; clearTimeout(upT); upT = setTimeout(() => sync(), 20000); }
   };
   const now = () => Math.max(Date.now(), db.seen); // ghari peeche karne se demo na barhe
   const today = () => iso(Date.now());
   const cat = () => CATS[db.shop.cat];
-  const catName = () => (db.shop.cat === 'other' ? db.shop.catName : cat().name);
+  const catName = () => (db.shop.cat === 'other' ? U(db.shop.catName) : cat().name);
   const pubKey = () => CFG.PUBLIC_KEY || (CFG.TEST ? db.testKey || '' : '');
 
   // ---------- license ----------
@@ -105,8 +107,8 @@
   // galla: jo raqam asal mein aayi ya gayi. id ke shuru mein likhne ka waqt hota hai
   const flow = () => {
     const l = [], who = (id) => (person(id) || {}).name || '';
-    db.orders.forEach((o) => o.pays.forEach((p) => l.push({ id: p.id, date: p.date, a: p.amount, t: who(o.person) + ' · Order ' + o.no })));
-    db.ledger.forEach((x) => { const p = person(x.person); if (!p) return; if (x.old) return; if (x.amount < 0) l.push({ id: x.id, date: x.date, a: p.kind === 'c' ? -x.amount : x.amount, t: p.name + (x.note ? ' · ' + x.note : '') }); else if (x.cash) l.push({ id: x.id, date: x.date, a: -x.amount, t: p.name + ' · raqam wapas' }); });
+    db.orders.forEach((o) => o.pays.forEach((p) => l.push({ id: p.id, date: p.date, a: p.amount, t: U(who(o.person)) + ' · Order ' + o.no })));
+    db.ledger.forEach((x) => { const p = person(x.person); if (!p) return; if (x.old) return; if (x.amount < 0) l.push({ id: x.id, date: x.date, a: p.kind === 'c' ? -x.amount : x.amount, t: U(p.name) + (x.note ? ' · ' + x.note : '') }); else if (x.cash) l.push({ id: x.id, date: x.date, a: -x.amount, t: U(p.name) + ' · raqam wapas' }); });
     db.exp.filter((e) => e.kind === 'k').forEach((e) => l.push({ id: e.id, date: e.date, a: -e.amount, t: e.name }));
     db.cash.forEach((c) => l.push({ id: c.id, date: c.date, a: c.amount, t: c.note, own: 1 }));
     return db.galla ? l.filter((x) => parseInt(x.id.slice(0, 8), 36) > db.galla.at) : [];
@@ -157,9 +159,9 @@
     reg1: () => `<main style="justify-content:center;min-height:100vh;background:var(--g);color:#fff;gap:18px">
       <div style="text-align:center">${ic('ord', 64)}<h1 style="font:700 54px/1 'Barlow Condensed',sans-serif;margin-top:8px">Zahi Order</h1><p style="font-size:18px;margin-top:6px">Banane walon ka hisaab: order, laagat, munafa</p></div>
       <div class="card" style="color:var(--k)"><h2>${TRIAL} din muft chalayein</h2>
-      <label class="fld">Aap ka Gmail<input type="email" id="gmail" value="${esc(view.a.gmail || '')}" placeholder="naam@gmail.com" autocomplete="email"></label>
+      ${Z.P('GDrive') && !view.a.typed ? `<p class="note">Aap ka hisaab aap ki apni Google Drive mein khud mehfooz hota rahe ga.</p><button class="btn green" data-act="glogin">Gmail se login</button><p class="note">Internet sirf pehli dafa chahiye. Us ke baad app bina internet ke chalti hai.</p>` : `<label class="fld">Aap ka Gmail<input type="email" id="gmail" value="${esc(view.a.gmail || '')}" placeholder="naam@gmail.com" autocomplete="email"></label>
       <p class="note">License isi Gmail par banega, is liye apna sahi Gmail likhein.</p>
-      <button class="btn green" data-act="reg1">Aage chalein</button><button class="btn plain sm" data-act="restore">Purana backup wapas layein</button></div>
+      <button class="btn green" data-act="reg1">Aage chalein</button>`}<button class="btn plain sm" data-act="restore">Purana backup wapas layein</button></div>
       <p style="text-align:center;font-size:15px">Zahi Tech · 0301-8820444</p></main>`,
     reg2: () => `${top('Aap ka kaam kya hai?')}<main><p class="note">Ek dafa chun lein, phir har order mein usi kaam ki cheezein aayengi.</p>
       ${Object.entries(CATS).map(([k, c]) => `<button class="btn line" style="min-height:72px;justify-content:flex-start;font-size:19px;gap:16px;padding-left:20px" data-act="cat" data-v="${k}"><span class="pos" style="display:flex">${ic(c.icon, 34)}</span>${esc(c.name)}</button>`).join('')}</main>`,
@@ -172,18 +174,18 @@
     home: () => {
       const b = book(), c = [0, 0, 0, 0]; real().filter((o) => !o.cancel).forEach((o) => c[o.st]++);
       const soon = db.orders.filter(near).sort((x, y) => (x.date < y.date ? -1 : 1));
-      const old = db.orders.length && Date.now() - (db.shared || db.trial) > 3 * DAY, low = db.mats.filter((m) => m.qty < 0 || (m.low && m.qty <= m.low));
+      const old = db.orders.length && Date.now() - (lastBk() || db.trial) > 3 * DAY, low = db.mats.filter((m) => m.qty < 0 || (m.low && m.qty <= m.low));
       return `<header style="background:var(--g);color:#fff;padding:calc(14px + var(--safe-area-inset-top,env(safe-area-inset-top,0px))) 14px 16px"><div style="display:flex;gap:12px;align-items:center">
         ${db.shop.logo ? `<img src="${esc(db.shop.logo)}" alt="" style="width:50px;height:50px;object-fit:contain;background:#fff;border-radius:12px">` : ''}
-        <div style="flex:1;min-width:0"><h1 style="font:700 32px/1.05 'Barlow Condensed',sans-serif">${esc(db.shop.name)}</h1><div style="font-size:14px">${esc(catName())}</div></div>
+        <div style="flex:1;min-width:0"><h1 style="font:700 32px/1.05 'Barlow Condensed',sans-serif">${esc(U(db.shop.name))}</h1><div style="font-size:14px">${esc(catName())}</div></div>
         <button class="ib" style="background:var(--gd)" data-go="settings" aria-label="Settings">${ic('gear')}</button></div>
         ${L.st === 'paid' ? '' : `<button class="btn yellow sm" style="margin-top:12px;justify-content:space-between" data-go="license"><span>${L.st === 'demo' ? 'Demo: ' + L.left + ' din baqi' : 'License ki muddat khatam'}</span><u>License lagayein</u></button>`}</header>
-      <main>${soon.length ? `<section style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 3px ${left(soon[0]) <= 0 ? 'var(--r)' : 'var(--y)'}"><div style="padding:11px 14px;font-weight:700;font-size:17px;background:${left(soon[0]) <= 0 ? 'var(--r);color:#fff' : 'var(--y)'}">${soon.length} order ki delivery qareeb</div><div style="padding:2px 14px">${soon.slice(0, 5).map((o) => `<button class="row" data-order="${o.id}"><span><b>${esc(person(o.person).name)}</b><span class="sub" style="display:block">No ${o.no} · ${esc(o.items[0].name)} · ${ST[o.st]}</span></span>${badge(o)}</button>`).join('')}${soon.length > 5 ? `<div class="sub" style="padding:10px 0">Aur ${soon.length - 5} order</div>` : ''}</div></section>` : ''}${old ? '<button class="warn" data-go="backup">3 din se backup bahar nahi bheja. Abhi backup karein.</button>' : ''}
+      <main>${soon.length ? `<section style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 3px ${left(soon[0]) <= 0 ? 'var(--r)' : 'var(--y)'}"><div style="padding:11px 14px;font-weight:700;font-size:17px;background:${left(soon[0]) <= 0 ? 'var(--r);color:#fff' : 'var(--y)'}">${soon.length} order ki delivery qareeb</div><div style="padding:2px 14px">${soon.slice(0, 5).map((o) => `<button class="row" data-order="${o.id}"><span><b>${esc(U(person(o.person).name))}</b><span class="sub" style="display:block">No ${o.no} · ${esc(o.items[0].name)} · ${ST[o.st]}</span></span>${badge(o)}</button>`).join('')}${soon.length > 5 ? `<div class="sub" style="padding:10px 0">Aur ${soon.length - 5} order</div>` : ''}</div></section>` : ''}${old ? '<button class="warn" data-go="backup">3 din se backup bahar nahi bheja. Abhi backup karein.</button>' : ''}
       <button class="btn blue" style="min-height:58px;font-size:20px" data-act="new">${ic('plus')} Naya order</button>
-      <div class="two"><button class="card" style="border:0;text-align:left;gap:0" data-root="khata"><span class="sub">Lena hai</span><span class="pos" style="font:700 31px/1.1 'Barlow Condensed',sans-serif">${hide() ? '••••' : 'Rs ' + money(sum(b.lena, (x) => x[1]))}</span></button>
-      <button class="card" style="border:0;text-align:left;gap:0" data-act="dena"><span class="sub">Dena hai</span><span class="neg" style="font:700 31px/1.1 'Barlow Condensed',sans-serif">${hide() ? '••••' : 'Rs ' + money(sum(b.dena, (x) => x[1]))}</span></button></div>
+      <div class="two"><button class="card" style="border:0;text-align:start;gap:0" data-root="khata"><span class="sub">Lena hai</span><span class="pos" style="font:700 31px/1.1 'Barlow Condensed',sans-serif">${hide() ? '••••' : 'Rs ' + money(sum(b.lena, (x) => x[1]))}</span></button>
+      <button class="card" style="border:0;text-align:start;gap:0" data-act="dena"><span class="sub">Dena hai</span><span class="neg" style="font:700 31px/1.1 'Barlow Condensed',sans-serif">${hide() ? '••••' : 'Rs ' + money(sum(b.dena, (x) => x[1]))}</span></button></div>
       <h2>Order kahan tak pohanche</h2><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px">${ST.map((s, i) => `<button class="s${i}" style="border:0;border-radius:14px;padding:9px 2px 10px" data-act="stage" data-v="${s}"><span style="font:700 33px/1 'Barlow Condensed',sans-serif;display:block">${c[i]}</span><span style="font-size:13px;font-weight:600">${s}</span></button>`).join('')}</div>
-      ${low.length ? `<button class="card" style="border:0;text-align:left" data-go="stock"><b class="neg">Maal kam hai</b><span class="sub">${low.map((m) => esc(m.name) + ' (' + m.qty + ' ' + esc(m.unit) + ')').join(', ')}</span></button>` : ''}
+      ${low.length ? `<button class="card" style="border:0;text-align:start" data-go="stock"><b class="neg">Maal kam hai</b><span class="sub">${low.map((m) => esc(m.name) + ' (' + m.qty + ' ' + esc(m.unit) + ')').join(', ')}</span></button>` : ''}
       <div class="three"><button class="btn line sm" data-act="exp" data-v="k">Kharcha</button><button class="btn line sm" data-act="exp" data-v="n">Nuqsan</button><button class="btn line sm" data-go="stock">Maal</button><button class="btn line sm" data-go="galla">Galla</button><button class="btn line sm" data-go="workers">Karigar</button><button class="btn line sm" data-go="catalog">Rate list</button></div>${db.pin && unlocked ? '<button class="btn plain sm" data-act="relock">Hisaab dobara lock karein</button>' : ''}</main>${nav('home')}`;
     },
 
@@ -192,8 +194,8 @@
       const ok = { 'Chal rahe': (o) => !o.quote && !o.cancel && o.st < 3, Quotation: (o) => o.quote, Cancel: (o) => o.cancel, Sab: () => true };
       const f = ok[a.tab] || ((o) => !o.quote && !o.cancel && ST[o.st] === a.tab);
       const rows = db.orders.filter((o) => f(o) && (!q || [o.no, person(o.person).name, person(o.person).mobile, ...o.items.map((i) => i.name)].join(' ').toLowerCase().includes(q))).sort((x, y) => y.no - x.no);
-      const list = rows.slice(0, a.max || 60).map((o) => `<section class="card" style="gap:9px;${edge(o)}"><button style="border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px" data-order="${o.id}">
-        <span style="display:flex;justify-content:space-between;gap:10px;width:100%"><span><b style="font-size:18px;font-weight:700">${esc(person(o.person).name)}</b>${o.urgent ? ' <span class="neg" style="font-weight:700">Zaroori</span>' : ''}<span class="sub" style="display:block">No ${o.no} · ${qty(o)} ${esc(o.items[0].name)}${o.items.length > 1 ? ' +' + (o.items.length - 1) : ''}${o.counter ? ' · Counter' : ''}</span></span><span style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">${tag(o)}${badge(o)}</span></span>
+      const list = rows.slice(0, a.max || 60).map((o) => `<section class="card" style="gap:9px;${edge(o)}"><button style="border:0;background:none;padding:0;text-align:start;display:flex;flex-direction:column;gap:8px" data-order="${o.id}">
+        <span style="display:flex;justify-content:space-between;gap:10px;width:100%"><span><b style="font-size:18px;font-weight:700">${esc(U(person(o.person).name))}</b>${o.urgent ? ' <span class="neg" style="font-weight:700">Zaroori</span>' : ''}<span class="sub" style="display:block">No ${o.no} · ${qty(o)} ${esc(o.items[0].name)}${o.items.length > 1 ? ' +' + (o.items.length - 1) : ''}${o.counter ? ' · Counter' : ''}</span></span><span style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">${tag(o)}${badge(o)}</span></span>
         <span style="display:flex;justify-content:space-between;width:100%;font-size:15px"><span>${o.st === 3 ? 'Deliver ' + dmy(o.delivered) : o.date ? 'Delivery ' + dmy(o.date) : 'Tareekh nahi'}</span><span>${o.quote ? 'Total' : 'Baqaya'} <b>${money(o.quote ? total(o) : due(o))}</b></span></span></button>
         ${!o.quote && !o.cancel && o.st < 3 ? `<button class="btn tint sm" data-act="next" data-v="${o.id}">${NEXT[o.st]}</button>` : ''}</section>`).join('');
       return { html: `${top('Orders', `<button class="ib" data-act="new" aria-label="Naya order">${ic('plus')}</button>`)}<main><input type="text" id="q" value="${esc(a.q || '')}" placeholder="Naam, number ya cheez dhoondein" aria-label="Dhoondein">
@@ -221,7 +223,7 @@
     order: () => {
       const o = db.orders.find((x) => x.id === view.a.id), p = person(o.person), t = total(o), pf = itemsAmt(o) - cost(o);
       return `${top((o.quote ? 'Quotation ' : 'Order ') + o.no, `<button class="ib" data-act="edit" aria-label="Badlein">${ic('other')}</button>`)}<main>
-        <section class="card"><div style="display:flex;justify-content:space-between;gap:10px"><div><b style="font-size:20px;font-weight:700">${esc(p.name)}</b><div class="sub">${esc(p.mobile)}</div></div><span style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">${tag(o)}${badge(o)}</span></div>
+        <section class="card"><div style="display:flex;justify-content:space-between;gap:10px"><div><b style="font-size:20px;font-weight:700">${esc(U(p.name))}</b><div class="sub">${esc(p.mobile)}</div></div><span style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">${tag(o)}${badge(o)}</span></div>
         ${o.quote ? '<button class="btn green" data-act="confirmquote">Customer maan gaya, order banayein</button>' : !o.cancel && o.st < 3 ? `<button class="btn green" data-act="next" data-v="${o.id}">${NEXT[o.st]}</button>` : ''}
         <button class="btn yellow" data-act="receipt">${o.quote ? 'Quotation' : 'Receipt'} WhatsApp par bhejein</button></section>
         <div class="list">${o.items.map((i) => `<div class="row"><span><b>${esc(i.name)}</b><span class="sub" style="display:block">${num(i.qty)} x ${money(num(i.rate))}${itemSub(i) ? '<br>' + esc(itemSub(i)) : ''}</span></span><span class="amt">${money(num(i.qty) * num(i.rate))}</span></div>`).join('')}
@@ -232,13 +234,13 @@
         <div class="two"><button class="btn blue sm" data-act="pay">Wasooli likhein</button><button class="btn line sm" data-act="remind">Yaad dehani</button></div></section>`}
         ${hide() ? '' : `<section class="card" style="gap:4px"><h2>Laagat aur munafa <span class="sub">(sirf aap ko)</span></h2>${o.items.filter((i) => lines$(i.costs)).map((i) => `<div class="row"><span>${esc(i.name)} <span class="sub">${num(i.qty)} x ${money(lines$(i.costs))}</span></span><span class="amt">${money(lines$(i.costs) * num(i.qty))}</span></div>`).join('')}${o.costs.map((c) => `<div class="row"><span>${esc(c.name)} <span class="sub">${num(c.qty)} x ${money(num(c.rate))}</span></span><span class="amt">${money(num(c.qty) * num(c.rate))}</span></div>`).join('')}
         <div class="row"><b>Is order ka munafa</b><span class="amt ${pf < 0 ? 'neg' : 'pos'}">${cost(o) ? money(pf) : 'Laagat likhein'}</span></div></section>`}
-        <section class="card" style="gap:6px"><div class="sub">Book: ${dmy(o.made)}${o.date ? ' · Delivery: ' + dmy(o.date) : ''}${o.delivered ? ' · Deliver hua: ' + dmy(o.delivered) : ''}</div>${o.worker ? `<div>Karigar: <b>${esc(o.worker)}</b></div>` : ''}${o.note ? `<div style="white-space:pre-line">${esc(o.note)}</div>` : ''}${media(o)}</section>
+        <section class="card" style="gap:6px"><div class="sub">Book: ${dmy(o.made)}${o.date ? ' · Delivery: ' + dmy(o.date) : ''}${o.delivered ? ' · Deliver hua: ' + dmy(o.delivered) : ''}</div>${o.worker ? `<div>Karigar: <b>${esc(U(o.worker))}</b></div>` : ''}${o.note ? `<div style="white-space:pre-line">${esc(U(o.note))}</div>` : ''}${media(o)}</section>
         <div class="two">${!o.quote && !o.cancel && o.st > 0 && !o.counter ? '<button class="btn line sm" data-act="prev">Aik qadam wapas</button>' : ''}${o.quote || o.cancel ? '<button class="btn line sm neg" data-act="delorder">Delete karein</button>' : '<button class="btn line sm neg" data-act="cancel">Order cancel</button>'}</div></main>`;
     },
 
     products: () => {
       const q = (view.a.q || '').toLowerCase(), l = db.products.filter((p) => !q || (p.name + ' ' + p.item.name).toLowerCase().includes(q)).sort((x, y) => x.name.localeCompare(y.name));
-      const res = l.map((p) => { const c = lines$(p.costs), m = num(p.item.rate) - c; return `<section class="card" style="gap:10px"><button style="border:0;background:none;padding:0;text-align:left;display:flex;gap:12px;width:100%" data-act="editprod" data-v="${p.id}">${p.photos[0] ? `<img data-img="${p.photos[0]}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px;background:var(--l);flex:none">` : ''}<span style="flex:1;min-width:0"><b style="font-size:18px;font-weight:700">${esc(p.name)}</b><span class="sub" style="display:block">${esc([sizeTxt(p.item), p.item.f.Rang].filter(Boolean).join(' · '))}</span></span><span class="amt" style="font-size:18px">${money(num(p.item.rate))}</span></button>
+      const res = l.map((p) => { const c = lines$(p.costs), m = num(p.item.rate) - c; return `<section class="card" style="gap:10px"><button style="border:0;background:none;padding:0;text-align:start;display:flex;gap:12px;width:100%" data-act="editprod" data-v="${p.id}">${p.photos[0] ? `<img data-img="${p.photos[0]}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px;background:var(--l);flex:none">` : ''}<span style="flex:1;min-width:0"><b style="font-size:18px;font-weight:700">${esc(p.name)}</b><span class="sub" style="display:block">${esc([sizeTxt(p.item), p.item.f.Rang].filter(Boolean).join(' · '))}</span></span><span class="amt" style="font-size:18px">${money(num(p.item.rate))}</span></button>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:15px">${num(p.ready) ? `<b>Tayyar rakhe: ${p.ready}</b><br>` : ''}${c ? `Laagat ${money(c)} · <b class="${m < 0 ? 'neg' : 'pos'}">Munafa ${money(m)}</b>` : '<span class="neg">Laagat nahi likhi</span>'}</span></div><div class="three"><button class="btn tint sm" data-act="orderprod" data-v="${p.id}">Order</button><button class="btn tint sm" data-act="made" data-v="${p.id}">Bana rakha</button><button class="btn tint sm" data-act="counter" data-v="${p.id}">Counter sale</button></div></section>`; }).join('');
       return { html: `${top('Products', `<button class="ib" data-act="newprod" aria-label="Naya product">${ic('plus')}</button>`)}<main><button class="btn blue" data-act="newprod">+ Naya product</button>${db.products.length > 5 ? `<input type="text" id="q" value="${esc(view.a.q || '')}" placeholder="Product dhoondein" aria-label="Dhoondein">` : ''}<div id="res" style="display:flex;flex-direction:column;gap:12px">`, res: res || none(q ? 'Is naam ka product nahi' : 'Jo cheez baar baar banti hai, us ka product bana lein. Laagat ek dafa likhein, phir har order mein khud aaye gi.'), end: `</div></main>${nav('products')}` };
     },
@@ -254,14 +256,14 @@
       const a = view.a, b = book(), l = a.dena ? b.dena : b.lena;
       return `${top('Khata')}<main><div class="two"><button class="btn ${a.dena ? 'line' : 'green'} sm" data-act="ktab" data-v="" aria-pressed="${!a.dena}">Lena hai</button><button class="btn ${a.dena ? 'green' : 'line'} sm" data-act="ktab" data-v="1" aria-pressed="${!!a.dena}">Dena hai</button></div>
         <div><div class="sub">${a.dena ? 'Kul dena' : 'Kul lena'}</div><div class="big ${a.dena ? 'neg' : 'pos'}">Rs ${money(sum(l, (x) => x[1]))}</div></div>
-        <div class="list">${l.map(([p, m]) => `<button class="row" data-person="${p.id}"><span><b>${esc(p.name)}</b><span class="sub" style="display:block">${esc(p.mobile || KIND[p.kind])}</span></span><span class="amt">${money(m)}</span></button>`).join('') || none('Sab hisaab clear hai')}</div>
+        <div class="list">${l.map(([p, m]) => `<button class="row" data-person="${p.id}"><span><b>${esc(U(p.name))}</b><span class="sub" style="display:block">${esc(p.mobile || KIND[p.kind])}</span></span><span class="amt">${money(m)}</span></button>`).join('') || none('Sab hisaab clear hai')}</div>
         <button class="btn blue" data-act="addperson">+ Naya khata</button><button class="btn line" data-go="people">Sab customer aur supplier</button></main>${nav('khata')}`;
     },
-    people: () => `${top('Customer aur supplier')}<main><div class="list">${db.people.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<button class="row" data-person="${p.id}"><span><b>${esc(p.name)}</b><span class="sub" style="display:block">${KIND[p.kind]}${p.mobile ? ' · ' + esc(p.mobile) : ''}</span></span><span class="amt">${balance(p) ? money(Math.abs(balance(p))) : 'Clear'}</span></button>`).join('') || none('Abhi koi nahi')}</div></main>`,
+    people: () => `${top('Customer aur supplier')}<main><div class="list">${db.people.slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => `<button class="row" data-person="${p.id}"><span><b>${esc(U(p.name))}</b><span class="sub" style="display:block">${KIND[p.kind]}${p.mobile ? ' · ' + esc(p.mobile) : ''}</span></span><span class="amt">${balance(p) ? money(Math.abs(balance(p))) : 'Clear'}</span></button>`).join('') || none('Abhi koi nahi')}</div></main>`,
     person: () => {
       const p = person(view.a.id), b = Math.round(balance(p)), s = p.kind !== 'c', w = p.kind === 'w', lena = s ? b < 0 : b > 0;
       const os = real().filter((o) => o.person === p.id && !(o.cancel && !paid(o))).sort((x, y) => y.no - x.no), ls = db.ledger.filter((l) => l.person === p.id).sort((x, y) => (x.date < y.date ? 1 : -1));
-      return `${top(p.name, `<button class="ib" data-act="editperson" aria-label="Badlein">${ic('other')}</button>`)}<main><section class="card"><div><div class="sub">${!b ? 'Hisaab' : lena ? 'In se lena hai' : 'In ko dena hai'}${p.mobile ? ' · ' + esc(p.mobile) : ''}</div><div class="big ${lena || !b ? 'pos' : 'neg'}">${b ? 'Rs ' + money(Math.abs(b)) : 'Clear'}</div></div>
+      return `${top(U(p.name), `<button class="ib" data-act="editperson" aria-label="Badlein">${ic('other')}</button>`)}<main><section class="card"><div><div class="sub">${!b ? 'Hisaab' : lena ? 'In se lena hai' : 'In ko dena hai'}${p.mobile ? ' · ' + esc(p.mobile) : ''}</div><div class="big ${lena || !b ? 'pos' : 'neg'}">${b ? 'Rs ' + money(Math.abs(b)) : 'Clear'}</div></div>
         <div class="two"><button class="btn blue sm" data-act="ledger" data-v="-1">${s ? 'Raqam di' : 'Raqam mili'}</button><button class="btn line sm" data-act="ledger" data-v="1">${w ? 'Kaam likhein' : s ? 'Udhaar maal liya' : 'Udhaar diya'}</button></div>
         ${w ? `<div class="two"><div><div class="sub">Is mahine kaam</div><b>Rs ${money(sum(db.ledger.filter((l) => l.person === p.id && l.amount > 0 && l.date.startsWith(today().slice(0, 7))), (l) => l.amount))}</b></div><div><div class="sub">Is mahine tadaad</div><b>${sum(db.ledger.filter((l) => l.person === p.id && l.n && l.date.startsWith(today().slice(0, 7))), (l) => l.n)}</b></div></div><button class="btn yellow sm" data-act="wsend">Hisaab WhatsApp par bhejein</button>` : ''}${!s && b < 0 ? '<button class="btn line sm" data-act="refund">Raqam wapas ki</button>' : ''}
         ${!s && b > 0 ? '<button class="btn yellow sm" data-act="remindp">Yaad dehani bhejein</button>' : ''}</section>
@@ -283,26 +285,26 @@
         <div><div style="display:flex;justify-content:space-between;font-weight:700;font-size:18px"><span>Sale</span><span>${money(r.sale)}</span></div><div aria-hidden="true" style="margin-top:8px;display:flex;gap:3px;height:32px;border-radius:10px;overflow:hidden;background:var(--l)">${[[r.lag, 'var(--b)'], [r.kh, 'var(--o)'], [r.nq, 'var(--r)'], [Math.max(0, r.net), 'var(--y)']].filter((x) => x[0] > 0).map((x) => `<div style="width:${x[0] / w * 100}%;background:${x[1]}"></div>`).join('')}</div></div>
         <div class="list">${leg('var(--b)', 'Laagat (maal aur mazdoori)', r.lag)}${leg('var(--o)', 'Kharcha', r.kh)}${leg('var(--r)', 'Damage aur nuqsan', r.nq)}${leg('var(--y)', 'Net profit', r.net, r.net < 0 ? 'neg' : '')}</div>
         ${r.noCost ? `<div class="warn">${r.noCost} order ki laagat nahi likhi, is liye munafa zyada nazar aa raha hai.</div>` : ''}
-        <p class="note">Sirf deliver hue order sale mein ginay jate hain. Advance aur delivery kiraya munafa mein shamil nahi.</p><button class="btn line" data-act="exp" data-v="k">Kharcha aur nuqsan dekhein</button></main>${nav('report')}`;
+        <p class="note">Sirf deliver hue order sale mein ginay jate hain. Advance aur delivery kiraya munafa mein shamil nahi.</p>${((b) => (b.items.length ? `<h2>Sab se zyada bikne wali cheezein</h2><div class="list">${b.items.map((i) => `<div class="row"><span><b>${esc(i.n)}</b><span class="sub" style="display:block">Sale ${money(i.a)}</span></span><span class="amt">${i.q}</span></div>`).join('')}</div>` : '') + (b.people.length ? `<h2>Sab se ache customer</h2><div class="list">${b.people.map((i) => `<div class="row"><span><b>${esc(U(i.n))}</b><span class="sub" style="display:block">${i.q} order</span></span><span class="amt">${money(i.a)}</span></div>`).join('')}</div>` : ''))(best(inPeriod()[0]))}<button class="btn yellow" data-act="share">PDF ya Excel bhejein</button><button class="btn line" data-act="exp" data-v="k">Kharcha aur nuqsan dekhein</button></main>${nav('report')}`;
     },
-    stock: () => { const buy = shopping(); return `${top('Maal (stock)')}<main>${buy.length ? `<section class="card" style="gap:4px"><h2>Khareedna hai <span class="sub">(booked orders ke liye)</span></h2>${buy.map((x) => `<div class="row"><b>${esc(x.n)}</b><span class="amt neg">${x.q} ${esc(x.u)}</span></div>`).join('')}<button class="btn yellow sm" style="margin-top:8px" data-act="sendbuy">List WhatsApp par bhejein</button></section>` : ''}<button class="btn blue" data-act="addmat">+ Naya maal</button><div class="list">${db.mats.map((m) => `<div class="row"><button style="border:0;background:none;padding:0;text-align:left;flex:1" data-act="editmat" data-v="${m.id}"><b>${esc(m.name)}</b><span class="sub" style="display:block">Rate ${money(m.rate)}${m.low && m.qty <= m.low ? ' · <span class="neg">Kam hai</span>' : ''}</span></button><span style="display:flex;align-items:center;gap:6px"><button class="ib tint" data-act="mat" data-s="-1" data-v="${m.id}" aria-label="${esc(m.name)} nikala">−</button><span class="amt" style="min-width:58px;text-align:center">${m.qty} ${esc(m.unit)}</span><button class="ib tint" data-act="mat" data-s="1" data-v="${m.id}" aria-label="${esc(m.name)} aya">+</button></span></div>`).join('') || none('Jaali, pipe, lakri, jo maal rakhte hain yahan likhein')}</div><p class="note">Order "Ban raha" hote hi us ka maal yahan se khud kam ho jata hai. Laagat mein cheez ka naam aur naap wohi rakhein jo yahan hai.</p></main>`; },
-    workers: () => `${top('Karigar')}<main><button class="btn blue" data-act="addworker">+ Naya karigar</button><div class="list">${db.people.filter((p) => p.kind === 'w').map((p) => { const b = Math.round(balance(p)); return `<button class="row" data-person="${p.id}"><span><b>${esc(p.name)}</b><span class="sub" style="display:block">${!b ? 'Hisaab clear' : b > 0 ? 'Is ko dena hai' : 'Peshgi le rakhi hai'}</span></span><span class="amt ${b > 0 ? 'neg' : 'pos'}">${b ? money(Math.abs(b)) : ''}</span></button>`; }).join('') || none('Karigar ka naam likhein, phir us ka kaam aur raqam yahan rahe gi')}</div><p class="note">Order "Tayyar" hone par app khud karigar ki mazdoori poochhe gi. Mazdoori order ki laagat mein pehle se shamil hai, is liye isay kharchay mein dobara na likhein.</p></main>`,
+    stock: () => { const buy = shopping(); return `${top('Maal (stock)')}<main>${buy.length ? `<section class="card" style="gap:4px"><h2>Khareedna hai <span class="sub">(booked orders ke liye)</span></h2>${buy.map((x) => `<div class="row"><b>${esc(x.n)}</b><span class="amt neg">${x.q} ${esc(x.u)}</span></div>`).join('')}<button class="btn yellow sm" style="margin-top:8px" data-act="sendbuy">List WhatsApp par bhejein</button></section>` : ''}<button class="btn blue" data-act="addmat">+ Naya maal</button><div class="list">${db.mats.map((m) => `<div class="row"><button style="border:0;background:none;padding:0;text-align:start;flex:1" data-act="editmat" data-v="${m.id}"><b>${esc(m.name)}</b><span class="sub" style="display:block">Rate ${money(m.rate)}${m.low && m.qty <= m.low ? ' · <span class="neg">Kam hai</span>' : ''}</span></button><span style="display:flex;align-items:center;gap:6px"><button class="ib tint" data-act="mat" data-s="-1" data-v="${m.id}" aria-label="${esc(m.name)} nikala">−</button><span class="amt" style="min-width:58px;text-align:center">${m.qty} ${esc(m.unit)}</span><button class="ib tint" data-act="mat" data-s="1" data-v="${m.id}" aria-label="${esc(m.name)} aya">+</button></span></div>`).join('') || none('Jaali, pipe, lakri, jo maal rakhte hain yahan likhein')}</div><p class="note">Order "Ban raha" hote hi us ka maal yahan se khud kam ho jata hai. Laagat mein cheez ka naam aur naap wohi rakhein jo yahan hai.</p></main>`; },
+    workers: () => `${top('Karigar')}<main><button class="btn blue" data-act="addworker">+ Naya karigar</button><div class="list">${db.people.filter((p) => p.kind === 'w').map((p) => { const b = Math.round(balance(p)); return `<button class="row" data-person="${p.id}"><span><b>${esc(U(p.name))}</b><span class="sub" style="display:block">${!b ? 'Hisaab clear' : b > 0 ? 'Is ko dena hai' : 'Peshgi le rakhi hai'}</span></span><span class="amt ${b > 0 ? 'neg' : 'pos'}">${b ? money(Math.abs(b)) : ''}</span></button>`; }).join('') || none('Karigar ka naam likhein, phir us ka kaam aur raqam yahan rahe gi')}</div><p class="note">Order "Tayyar" hone par app khud karigar ki mazdoori poochhe gi. Mazdoori order ki laagat mein pehle se shamil hai, is liye isay kharchay mein dobara na likhein.</p></main>`,
     galla: () => {
       if (!db.galla) return `${top('Galla')}<main><section class="card"><h2>Abhi galle mein kitni raqam hai?</h2><p class="note">Ek dafa gin kar likhein. Us ke baad app khud hisaab rakhe gi.</p><button class="btn green" data-act="gopen">Raqam likhein</button></section></main>`;
       const d = view.a.d || today(), l = flow().filter((x) => x.date === d).reverse(), i = sum(l.filter((x) => x.a > 0), (x) => x.a), o = -sum(l.filter((x) => x.a < 0), (x) => x.a);
       return `${top('Galla')}<main><section class="card" style="background:var(--k);color:#fff;gap:2px"><span>Abhi itni raqam honi chahiye</span><span style="font:700 54px/1 'Barlow Condensed',sans-serif;color:var(--y)">Rs ${money(inHand())}</span></section>
         <div class="two"><button class="btn green sm" data-act="cash" data-v="1">+ Raqam aayi</button><button class="btn line sm" data-act="cash" data-v="-1">− Raqam nikali</button></div><button class="btn line sm" data-act="count">Gin kar milayein</button>
-        <div style="display:flex;align-items:center;justify-content:space-between"><button class="ib tint" data-act="gday" data-v="-1" aria-label="Pichla din">${ic('back')}</button><b style="font-size:18px">${d === today() ? 'Aaj' : dmy(d)}</b><button class="ib tint" data-act="gday" data-v="1" aria-label="Agla din" style="transform:scaleX(-1)">${ic('back')}</button></div>
+        <div style="display:flex;align-items:center;justify-content:space-between"><button class="ib tint" data-act="gday" data-v="-1" aria-label="Pichla din">${ic('back')}</button><b style="font-size:18px">${d === today() ? 'Aaj' : dmy(d)}</b><button class="ib tint nxt" data-act="gday" data-v="1" aria-label="Agla din">${ic('back')}</button></div>
         <div class="two"><div class="card" style="gap:0"><span class="sub">Aayi</span><span class="mono pos">${money(i)}</span></div><div class="card" style="gap:0"><span class="sub">Gayi</span><span class="mono neg">${money(o)}</span></div></div>
         <div class="list">${l.map((x) => `<div class="row"><b>${esc(x.t)}</b><span style="display:flex;align-items:center"><span class="amt ${x.a < 0 ? 'neg' : 'pos'}">${x.a < 0 ? '-' : '+'}${money(Math.abs(x.a))}</span>${x.own ? `<button class="ib neg" data-act="rmcash" data-v="${x.id}" aria-label="Hatayein">${ic('x', 18)}</button>` : ''}</span></div>`).join('') || none('Is din koi len den nahi')}</div><p class="note">Order ki wasooli, khata, karigar aur kharcha khud shamil hota hai.</p></main>`;
     },
     catalog: () => { const l = db.products.filter((p) => num(p.item.rate)); return `${top('Rate list')}<main>${l.length ? `<p class="note">Jo products customer ko dikhane hain un par nishaan rakhein. Zyada se zyada 20.</p><div class="list">${l.map((p, i) => `<label class="row"><span style="display:flex;gap:12px;align-items:center"><input type="checkbox" data-pc="${p.id}" ${i < 20 ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--g);flex:none"><b>${esc(p.name)}</b></span><span class="amt">${money(num(p.item.rate))}</span></label>`).join('')}</div><button class="btn yellow" data-act="mkcatalog">Rate list banayein</button>` : none('Pehle Products mein cheezein aur rate likhein') + '<button class="btn blue" data-root="products">Products kholein</button>'}</main>`; },
 
     settings: () => { const s = db.shop, lk = L.st === 'paid'; return `${top('Settings')}<main>
-      <div class="list"><button class="row" data-act="edshop" ${lk ? 'disabled' : ''}><span class="sub">Karobar ka naam${lk ? ' (lock)' : ''}</span><b>${esc(s.name)}</b></button><button class="row" data-act="edcat"><span class="sub">Kaam${db.orders.length || lk ? ' (lock)' : ''}</span><b>${esc(catName())}</b></button>
-      <button class="row" data-act="edinfo"><span class="sub">Mobile</span><b>${esc(s.mobile)}</b></button><button class="row" data-act="edinfo"><span class="sub">Pata</span><b>${esc(s.address || 'Likhein')}</b></button><button class="row" data-act="edgmail" ${lk ? 'disabled' : ''}><span class="sub">Gmail${lk ? ' (lock)' : ''}</span><b>${esc(s.gmail)}</b></button><button class="row" data-act="logo"><span class="sub">Logo</span><b>${s.logo ? 'Badlein' : 'Lagayein'}</b></button></div>
+      <div class="list"><button class="row" data-act="edshop" ${lk ? 'disabled' : ''}><span class="sub">Karobar ka naam${lk ? ' (lock)' : ''}</span><b>${esc(U(s.name))}</b></button><button class="row" data-act="edcat"><span class="sub">Kaam${db.orders.length || lk ? ' (lock)' : ''}</span><b>${esc(catName())}</b></button>
+      <button class="row" data-act="edinfo"><span class="sub">Mobile</span><b>${esc(s.mobile)}</b></button><button class="row" data-act="edinfo"><span class="sub">Pata</span><b>${s.address ? esc(U(s.address)) : 'Likhein'}</b></button><button class="row" data-act="edgmail" ${lk ? 'disabled' : ''}><span class="sub">Gmail${lk ? ' (lock)' : ''}</span><b>${esc(s.gmail)}</b></button><button class="row" data-act="edpay"><span class="sub">JazzCash / Easypaisa</span><b>${esc(s.pay ? s.pay.no : 'Likhein')}</b></button><button class="row" data-act="lang"><span class="sub">Zaban</span><b>${db.lang === 'ur' ? 'اردو' : 'Roman Urdu'}</b></button><button class="row" data-act="logo"><span class="sub">Logo</span><b>${s.logo ? 'Badlein' : 'Lagayein'}</b></button></div>
       <div class="list"><button class="row" data-go="license"><span><b>License</b></span><span class="amt ${L.st === 'end' ? 'neg' : 'pos'}">${L.st === 'paid' ? (L.p.x ? dmy(L.p.x) + ' tak' : 'Lifetime') : L.st === 'demo' ? 'Demo ' + L.left + ' din' : 'Khatam'}</span></button>
-      <button class="row" data-go="backup"><span><b>Backup</b></span><span class="amt">${db.shared ? dmy(iso(db.shared)) : 'Abhi nahi hua'}</span></button><button class="row" data-go="saved"><span><b>Save ki hui cheezein</b></span><span class="amt">${db.saved.extras.length + db.saved.costs.length + db.saved.fields.length}</span></button></div>
+      <button class="row" data-go="backup"><span><b>Backup</b></span><span class="amt">${lastBk() ? dmy(iso(lastBk())) : 'Abhi nahi hua'}</span></button><button class="row" data-go="saved"><span><b>Save ki hui cheezein</b></span><span class="amt">${db.saved.extras.length + db.saved.costs.length + db.saved.fields.length}</span></button></div>
       <div class="list"><button class="row" data-act="setpin"><span><b>Hisaab ka PIN</b><span class="sub" style="display:block">Laagat, munafa aur khata chhupayein</span></span><span class="amt ${db.pin ? 'pos' : ''}">${db.pin ? 'Laga hua' : 'Band'}</span></button><button class="row" data-act="setremind"><span><b>Delivery ki yaad dehani</b></span><span class="amt">${db.remind} din pehle</span></button></div>
       <button class="btn line" data-act="help">Zahi Tech se madad</button><p class="note" style="text-align:center">Zahi Order ${esc(CFG.VERSION)}${CFG.TEST ? ' · TEST' : ''}<br>Zahi Tech · 0301-8820444</p></main>`; },
     saved: () => `${top('Save ki hui cheezein')}<main>${[['fields', 'Apne khanay'], ['extras', 'Mazeed cheezein'], ['costs', 'Laagat ki cheezein']].map(([k, t]) => `<h2>${t}</h2><div class="list">${db.saved[k].map((x, i) => `<div class="row"><b>${esc(x.name || x)}</b><button class="ib neg" data-act="rmsaved" data-k="${k}" data-v="${i}" aria-label="Hatayein">${ic('x', 20)}</button></div>`).join('') || none('Kuch nahi')}</div>`).join('')}</main>`,
@@ -313,11 +315,11 @@
       <section class="card"><label class="fld">License key<textarea id="key" rows="3" placeholder="Zahi Tech ka bheja hua message yahan paste karein"></textarea></label><button class="btn green" data-act="usekey">License lagayein</button></section>
       ${CFG.TEST && !CFG.PUBLIC_KEY ? `<section class="card"><h2>Sirf test ke liye</h2><p class="note">${db.testKey ? 'Key Maker jura hua hai.' : 'Pehle Key Maker ka Public Code yahan jorein.'}</p><button class="btn line sm" data-act="pair">Key Maker jorein</button></section>` : ''}
       ${L.st === 'paid' ? '<button class="btn line neg" data-act="giveback">License wapas karein (mobile badalna hai)</button>' : ''}</main>`,
-    backup: () => `${top('Backup')}<main><section class="card"><div><div class="sub">Aakhri backup</div><div class="mono">${db.shared ? dmy(iso(db.shared)) : 'Abhi nahi hua'}</div></div><p class="note">Button dabayein aur <b>Drive</b> chunein, taake file aap ke Gmail mein mehfooz ho. Har 3 din baad karein.</p><button class="btn green" data-act="dobackup">Abhi backup bhejein</button></section>
+    backup: () => `${top('Backup')}<main>${Z.P('GDrive') || db.drive ? `<section class="card"><h2>Khudkar backup</h2>${db.drive ? `<div><div class="sub">${esc(db.drive.email)}</div><b class="${db.drive.stop ? 'neg' : 'pos'}">${db.drive.stop ? 'Ruka hua hai' : db.drive.at ? 'Aakhri: ' + dmy(iso(db.drive.at)) : 'Abhi pehla backup hona hai'}</b></div>${db.drive.stop === 'dev' ? '<p class="note">Yeh Gmail doosre mobile par bhi chal raha hai. Isi mobile se backup rakhna hai to dobara login karein.</p>' : db.drive.stop ? '<p class="note">Google ne ijazat band kar di. Dobara login karein.</p>' : '<p class="note">Internet milte hi naya hisaab khud Drive mein chala jata hai.</p>'}<div class="two"><button class="btn green sm" data-act="dsync">Abhi backup karein</button><button class="btn line sm" data-act="glogin">Dobara login</button></div>` : '<p class="note">Gmail se login karein, phir backup khud hota rahe ga.</p><button class="btn green" data-act="glogin">Gmail se login</button>'}</section>` : ''}<section class="card"><div><div class="sub">Aakhri backup file</div><div class="mono">${db.shared ? dmy(iso(db.shared)) : 'Abhi nahi hua'}</div></div><p class="note">Button dabayein aur <b>Drive</b> chunein, taake file aap ke Gmail mein mehfooz ho. Har 3 din baad karein.</p><button class="btn green" data-act="dobackup">Abhi backup bhejein</button></section>
       <section class="card"><h2>Backup wapas layein</h2><p class="note">Is mobile ka maujooda hisaab hat kar backup wala aa jaye ga.</p><button class="btn line" data-act="restore">Backup file chunein</button></section></main>`,
   };
   const shopping = () => { const m = {}; real().filter((o) => !o.cancel && o.st === 0).forEach((o) => Object.entries(needs(o)).forEach(([n, q]) => { const k = n.toLowerCase(); m[k] = m[k] || { n, q: 0 }; m[k].q += q; })); return Object.entries(m).map(([k, x]) => { const s = db.mats.find((y) => y.name.toLowerCase() === k); return { n: x.n, u: s ? s.unit : '', q: r3(x.q - (s ? Math.max(0, s.qty) : 0)) }; }).filter((x) => x.q > 0); };
-  const monthBar = (m) => { const [y, n] = m.split('-').map(Number); return `<div style="display:flex;align-items:center;justify-content:space-between"><button class="ib tint" data-act="month" data-v="-1" aria-label="Pichla mahina">${ic('back')}</button><b style="font-size:18px">${MON[n - 1]} ${y}</b><button class="ib tint" data-act="month" data-v="1" aria-label="Agla mahina" style="transform:scaleX(-1)">${ic('back')}</button></div>`; };
+  const monthBar = (m) => { const [y, n] = m.split('-').map(Number); return `<div style="display:flex;align-items:center;justify-content:space-between"><button class="ib tint" data-act="month" data-v="-1" aria-label="Pichla mahina">${ic('back')}</button><b style="font-size:18px">${MON[n - 1]} ${y}</b><button class="ib tint nxt" data-act="month" data-v="1" aria-label="Agla mahina">${ic('back')}</button></div>`; };
   const media = (o, ed) => `${o.photos.length ? `<div class="three">${o.photos.map((id) => `<div style="position:relative"><button style="border:0;padding:0;width:100%;background:none" data-act="zoom" data-v="${id}" aria-label="Tasveer kholein"><img data-img="${id}" alt="Order ki tasveer" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--l)"></button>${ed ? `<button class="ib red" style="position:absolute;right:4px;top:4px" data-act="rmphoto" data-v="${id}" aria-label="Tasveer hatayein">${ic('x', 18)}</button>` : ''}</div>`).join('')}</div>` : ''}${o.voice ? `<div style="display:flex;align-items:center;gap:6px"><audio controls data-aud="${o.voice}" style="flex:1;min-width:0"></audio>${ed ? `<button class="ib neg" data-act="rmvoice" aria-label="Awaaz hatayein">${ic('x')}</button>` : ''}</div>` : ''}`;
 
   const render = () => {
@@ -392,7 +394,7 @@
     o.extras.forEach((e) => lines.push({ t: e.name, a: e.amount }));
     if (num(o.kiraya)) lines.push({ t: 'Delivery kiraya', a: num(o.kiraya) });
     if (num(o.discount)) lines.push({ t: 'Riayat', a: -num(o.discount) });
-    const blob = await drawReceipt({ shop: db.shop, cage: db.shop.cat === 'pinjra', noLabel: o.quote ? 'Quotation' : 'Order No', no: o.no, date: o.st === 3 ? o.delivered : o.made, name: p.name, lines, total: total(o), paid: o.quote ? num(o.adv) : paid(o), paidLabel: o.quote ? 'Advance' : o.pays.length > 1 ? 'Kul mila' : 'Advance mila', baqaya: o.quote ? total(o) - num(o.adv) : due(o), foot: o.cancel ? ['Order', 'Cancel'] : o.st === 3 ? ['Deliver ho gaya', dmy(o.delivered)] : o.date ? ['Delivery ki tareekh', dmy(o.date)] : null });
+    const blob = await drawReceipt({ shop: db.shop, pay: !o.quote && !o.cancel && due(o) > 0 && db.shop.pay, cage: db.shop.cat === 'pinjra', noLabel: o.quote ? 'Quotation' : 'Order No', no: o.no, date: o.st === 3 ? o.delivered : o.made, name: p.name, lines, total: total(o), paid: o.quote ? num(o.adv) : paid(o), paidLabel: o.quote ? 'Advance' : o.pays.length > 1 ? 'Kul mila' : 'Advance mila', baqaya: o.quote ? total(o) - num(o.adv) : due(o), foot: o.cancel ? ['Order', 'Cancel'] : o.st === 3 ? ['Deliver ho gaya', dmy(o.delivered)] : o.date ? ['Delivery ki tareekh', dmy(o.date)] : null });
     const u = URL.createObjectURL(blob);
     if (await Z.UI.sheetHtml(`<h2>Receipt tayyar hai</h2><img src="${u}" alt="Receipt" style="width:100%;border-radius:12px"><button class="btn yellow" data-y>WhatsApp par bhejein</button><button class="btn plain" data-x>Band karein</button>`)) await Z.shareFile('receipt-' + o.no + '.png', blob, 'Receipt ' + o.no, p.mobile || '');
     URL.revokeObjectURL(u);
@@ -406,7 +408,7 @@
   });
   const remind = async (p, amt, no) => {
     if (!p.mobile) return UI.toast('Is customer ka mobile number likhein', true);
-    const t = `Assalam o Alaikum ${p.name},\n${db.shop.name} ki taraf se yaad dehani.\n${no ? 'Order No: ' + no + '\n' : ''}Baqaya: Rs ${money(amt)}\nShukriya\n${db.shop.mobile}`;
+    const t = `Assalam o Alaikum ${p.name},\n${db.shop.name} ki taraf se yaad dehani.\n${no ? 'Order No: ' + no + '\n' : ''}Baqaya: Rs ${money(amt)}\n${db.shop.pay ? db.shop.pay.via + ': ' + db.shop.pay.no + (db.shop.pay.name ? ' (' + db.shop.pay.name + ')' : '') + '\n' : ''}Shukriya\n${db.shop.mobile}`;
     const how = await UI.pick('Kaise bhejein?', [['wa', 'WhatsApp'], ['sms', 'SMS']]);
     if (how === 'wa') Z.waText(p.mobile, t); else if (how) location.href = 'sms:+' + Z.intl(p.mobile) + '?body=' + encodeURIComponent(t);
   };
@@ -417,18 +419,100 @@
     const blob = new Blob([JSON.stringify({ zahi: 'order', v: 1, at: Date.now(), db, media: m })], { type: 'application/json' });
     if (await Z.shareFile('zahi-order-' + today() + '.json', blob, 'Zahi Order backup')) { db.shared = Date.now(); await save(); keep(); UI.toast('Backup file bhej di'); }
   };
+  const putDb = async (b) => {
+    const { trial, released, lic, testKey, drive, lang } = db;
+    for (const [id, u] of Object.entries(b.media || {})) await kv.set('m:' + id, await (await fetch(u)).blob());
+    db = Object.assign(blank(), b.db); migrate();
+    db.trial = trial ? Math.min(trial, db.trial || trial) : db.trial; db.released = [...new Set([...released, ...db.released])]; db.seen = Date.now();
+    if (lic) db.lic = lic; if (testKey) db.testKey = testKey; db.drive = drive; db.lang = lang;
+    await save(); await checkLic();
+  };
   const restore = async () => {
     const t = await Z.readFile('.json,application/json,text/plain,application/octet-stream', true); if (!t) return;
     let b; try { b = JSON.parse(t); } catch (e) { /* neeche */ }
     if (!b || b.zahi !== 'order' || !b.db || !b.db.shop) return UI.toast('Yeh Zahi Order ki backup file nahi', true);
-    if (!(await UI.confirm(b.db.shop.name, `${b.db.orders.length} order, ${dmy(iso(b.at))} ka backup. Wapas layein?`, 'Wapas layein'))) return;
-    const { trial, released, lic, testKey } = db;
-    for (const [id, u] of Object.entries(b.media || {})) await kv.set('m:' + id, await (await fetch(u)).blob());
-    db = Object.assign(blank(), b.db); migrate();
-    db.trial = trial ? Math.min(trial, db.trial || trial) : db.trial; db.released = [...new Set([...released, ...db.released])]; db.seen = Date.now();
-    if (lic) db.lic = lic; if (testKey) db.testKey = testKey;
-    await save(); await checkLic(); root('home'); UI.toast('Hisaab wapas aa gaya');
+    if (!(await UI.confirm(U(b.db.shop.name), `${b.db.orders.length} order, ${dmy(iso(b.at))} ka backup. Wapas layein?`, 'Wapas layein'))) return;
+    await putDb(b);
+    root('home'); UI.toast('Hisaab wapas aa gaya');
   };
+
+  // ---------- Google Drive ----------
+  const lastBk = () => Math.max(db.shared || 0, (db.drive && db.drive.at) || 0);
+  const MAIN = 'zahi-order.json', DEMO = 'demo.json';
+  let syncing = false;
+  const sync = async (loud) => {
+    const d = db.drive; if (!d || syncing || !db.shop || (!loud && (!d.dirty || d.stop || !navigator.onLine))) return;
+    syncing = true;
+    try {
+      const f = await Drive.list(d.email), old = f.find((x) => x.name === MAIN);
+      if (old && !d.mine) { const o = await (await Drive.get(old.id, d.email)).json(); if (o.dev !== dev) { d.stop = 'dev'; await kv.set('db', db); if (view.n === 'backup') keep(); if (loud) UI.toast('Yeh Gmail doosre mobile par chal raha hai', true); return; } }
+      const have = new Set(f.map((x) => x.name));
+      for (const o of [...db.orders, ...db.products]) for (const id of [...o.photos, o.voice].filter(Boolean)) if (!have.has('m-' + id)) { const b = await kv.get('m:' + id); if (b) await Drive.put('m-' + id, b, null, d.email); }
+      d.dirty = 0; const at = Date.now();
+      await Drive.put(MAIN, new Blob([JSON.stringify({ zahi: 'order', v: 1, at, dev, db })], { type: 'application/json' }), old && old.id, d.email);
+      d.at = at; d.mine = 0; d.stop = ''; await kv.set('db', db); if (loud) UI.toast('Backup ho gaya'); if (view.n === 'backup') keep();
+    } catch (e) {
+      d.dirty = 1; if (e.code === 'login' || e.code === 403) d.stop = 'login'; await kv.set('db', db);
+      if (loud) UI.toast(navigator.onLine ? 'Backup nahi hua. Dobara login karein' : 'Internet nahi hai', true); if (view.n === 'backup') keep();
+    } finally { syncing = false; }
+  };
+  const glogin = async () => {
+    let em; try { em = await Drive.login(); } catch (e) {
+      if (e.code === 'cancel') return UI.toast('Login mukammal nahi hua', true);
+      if (!navigator.onLine) return UI.toast('Login ke liye internet chahiye', true);
+      console.warn('google', e.code, e.message);
+      if (CFG.TEST && !db.shop) { view.a.typed = 1; render(); return UI.toast('Google setup abhi baqi hai. Gmail likh dein', true); }
+      return UI.toast('Google login nahi hua (' + (e.code || '') + ')', true);
+    }
+    if (db.shop && L.st === 'paid' && db.shop.gmail !== em) { Drive.logout(); return UI.toast('License ' + db.shop.gmail + ' ka hai. Usi se login karein', true); }
+    let f; try { f = await Drive.list(em); } catch (e) { return UI.toast('Google Drive nahi khuli. Ijazat ka nishaan laga kar dobara login karein', true); }
+    // demo ki tareekh Drive mein, taake dobara install se naya demo na mile
+    const t = f.find((x) => x.name === DEMO); let start = 0;
+    if (t) start = (await (await Drive.get(t.id, em)).json()).start || 0;
+    if (start) db.trial = db.trial ? Math.min(db.trial, start) : start; else { if (!db.trial) db.trial = Date.now(); await Drive.put(DEMO, new Blob([JSON.stringify({ start: db.trial })], { type: 'application/json' }), null, em); }
+    const m = f.find((x) => x.name === MAIN), drive = { email: em, at: 0, dirty: 1, mine: 1, stop: '' };
+    if (m) {
+      const b = await (await Drive.get(m.id, em)).json();
+      if (b.db && b.db.shop && (!db.shop || b.db.bid !== db.bid || b.at > (db.drive ? db.drive.at : 0) + 1000)) {
+        const v = await UI.pick('Is Gmail ka purana hisaab mila', [['get', `Wapas layein: ${U(b.db.shop.name)}, ${b.db.orders.length} order, ${dmy(iso(b.at))}`], ['no', db.shop ? 'Nahi, is mobile wala hisaab rakhein' : 'Nahi, naya shuru karein']]); if (!v) return;
+        if (v === 'get') {
+          UI.toast('Hisaab aa raha hai'); db.drive = drive; await putDb(b); db.shop.gmail = em; await save(); await checkLic(); root('home'); UI.toast('Hisaab wapas aa gaya');
+          for (const x of f.filter((y) => y.name.startsWith('m-'))) { const k = 'm:' + x.name.slice(2); if (!(await kv.get(k))) await kv.set(k, await (await Drive.get(x.id, em)).blob()); }
+          keep(); return sync();
+        }
+        await Drive.rename(m.id, 'purana-' + today() + '-' + uid() + '.json', em); // purana mitaya nahi jata
+      }
+    }
+    db.drive = drive;
+    if (!db.shop) { view.a.gmail = em; await kv.set('db', db); return go('reg2', { gmail: em }); }
+    db.shop.gmail = em; await save(); await checkLic(); keep(); await sync(true);
+  };
+  window.addEventListener('online', () => sync());
+
+  // ---------- PDF aur Excel ----------
+  const inPeriod = () => { const a = view.a, m = a.m || today().slice(0, 7); return a.day ? [(d) => d === today(), dmy(today())] : [(d) => (d || '').startsWith(m), MON[+m.slice(5) - 1] + ' ' + m.slice(0, 4)]; };
+  const best = (test) => {
+    const os = real().filter((o) => o.st === 3 && !o.cancel && test(o.delivered)), it = {}, cu = {};
+    os.forEach((o) => { const p = person(o.person), k = (cu[p.id] = cu[p.id] || { n: p.name, q: 0, a: 0 }); k.q++; k.a += itemsAmt(o); o.items.forEach((i) => { const pr = i.pid && db.products.find((x) => x.id === i.pid), n = pr ? pr.name : i.name, z = (it[n.toLowerCase()] = it[n.toLowerCase()] || { n, q: 0, a: 0 }); z.q += num(i.qty); z.a += num(i.qty) * num(i.rate); }); });
+    const top5 = (o, f) => Object.values(o).sort((a, b) => f(b) - f(a) || b.a - a.a).slice(0, 5);
+    return { items: top5(it, (x) => x.q), people: top5(Object.fromEntries(Object.entries(cu).filter(([, x]) => x.n !== 'Counter')), (x) => x.a) };
+  };
+  const pdf = async () => {
+    const [t, name] = inPeriod(), x = report(t), b = book(), bs = best(t), os = real().filter((o) => o.st === 3 && !o.cancel && t(o.delivered));
+    return makePdf({ shop: db.shop.name, title: 'Hisaab: ' + name, big: [['Sale (' + x.n + ' order)', 'Rs ' + money(x.sale)], ['Laagat', 'Rs ' + money(x.lag)], ['Kharcha', 'Rs ' + money(x.kh)], ['Damage aur nuqsan', 'Rs ' + money(x.nq)], ['Net profit', 'Rs ' + money(x.net), 1]], tables: [
+      { t: 'Orders', w: [1, 1.5, 2.4, 2.6, 1.4, 1.4, 1.4], rows: [['No', 'Tareekh', 'Customer', 'Cheez', 'Raqam', 'Laagat', 'Munafa'], ...os.map((o) => [String(o.no), dmy(o.delivered), person(o.person).name, qty(o) + ' ' + o.items[0].name + (o.items.length > 1 ? ' +' + (o.items.length - 1) : ''), itemsAmt(o), cost(o), itemsAmt(o) - cost(o)])] },
+      { t: 'Kharcha aur nuqsan', w: [1.5, 4, 1.5, 1.5], rows: [['Tareekh', 'Kis cheez ka', 'Qism', 'Raqam'], ...db.exp.filter((e) => t(e.date)).map((e) => [dmy(e.date), e.name, e.kind === 'k' ? 'Kharcha' : 'Nuqsan', e.amount])] },
+      { t: 'Sab se zyada bikne wali cheezein', w: [4, 1.5, 1.5], rows: [['Cheez', 'Tadaad', 'Sale'], ...bs.items.map((i) => [i.n, i.q, i.a])] },
+      { t: 'Lena hai (aaj tak)', w: [4, 2, 1.5], rows: [['Naam', 'Mobile', 'Raqam'], ...b.lena.map(([p, a]) => [p.name, p.mobile || '', a])] }, { t: 'Dena hai (aaj tak)', w: [4, 2, 1.5], rows: [['Naam', 'Mobile', 'Raqam'], ...b.dena.map(([p, a]) => [p.name, p.mobile || '', a])] }] });
+  };
+  const xlsx = () => makeXlsx([
+    { name: 'Orders', rows: [['No', 'Book', 'Delivery', 'Deliver hua', 'Halat', 'Customer', 'Mobile', 'Cheezein', 'Total', 'Mila', 'Baqaya', 'Laagat', 'Munafa', 'Karigar'], ...real().map((o) => [o.no, dmy(o.made), dmy(o.date), dmy(o.delivered), o.cancel ? 'Cancel' : ST[o.st], person(o.person).name, person(o.person).mobile || '', o.items.map((i) => i.qty + ' ' + i.name + ' ' + sizeTxt(i)).join(', '), total(o), paid(o), due(o), cost(o), o.cancel ? 0 : itemsAmt(o) - cost(o), o.worker || ''])] },
+    { name: 'Wasooli', rows: [['Tareekh', 'Order', 'Customer', 'Raqam', 'Note'], ...real().flatMap((o) => o.pays.map((p) => [dmy(p.date), o.no, person(o.person).name, p.amount, p.note || '']))] },
+    { name: 'Khata', rows: [['Naam', 'Qism', 'Mobile', 'Lena', 'Dena'], ...db.people.map((p) => { const v = Math.round(balance(p)), l = (p.kind === 'c') === v > 0; return [p.name, KIND[p.kind], p.mobile || '', v && l ? Math.abs(v) : 0, v && !l ? Math.abs(v) : 0]; })] },
+    { name: 'Len den', rows: [['Tareekh', 'Naam', 'Qism', 'Raqam', 'Note'], ...db.ledger.filter((l) => person(l.person)).map((l) => [dmy(l.date), person(l.person).name, KIND[person(l.person).kind], l.amount, l.note || ''])] },
+    { name: 'Kharcha', rows: [['Tareekh', 'Qism', 'Naam', 'Raqam'], ...db.exp.map((e) => [dmy(e.date), e.kind === 'k' ? 'Kharcha' : 'Nuqsan', e.name, e.amount])] },
+    { name: 'Products', rows: [['Naam', 'Size', 'Laagat', 'Rate', 'Munafa', 'Tayyar'], ...db.products.map((p) => [p.name, sizeTxt(p.item), lines$(p.costs), num(p.item.rate), num(p.item.rate) - lines$(p.costs), num(p.ready)])] },
+    { name: 'Maal', rows: [['Naam', 'Stock', 'Naap', 'Rate'], ...db.mats.map((m) => [m.name, m.qty, m.unit, m.rate])] }]);
 
   // ---------- buttons ----------
   const cur = () => db.orders.find((o) => o.id === view.a.id);
@@ -441,6 +525,7 @@
     const hit = db.products.filter((p) => p.costs.some((c) => c.name === name && num(c.rate) !== rate)); if (!hit.length || !rate) return;
     if (await UI.confirm(name + ' ka rate badal gaya', hit.length + ' product ki laagat bhi naye rate se kar dein? Purane order nahi badlenge.', 'Haan, badal dein')) { hit.forEach((p) => p.costs.forEach((c) => { if (c.name === name) c.rate = rate; })); await save(); UI.toast(hit.length + ' product ki laagat badal gayi'); }
   };
+  const setLang = () => window.Lang && Lang.set(db.lang === 'ur');
   const A = {
     back,
     reg1: () => { const g = document.getElementById('gmail').value.trim().toLowerCase(); if (!/^[^\s@]+@gmail\.com$/.test(g)) return UI.toast('Sahi Gmail likhein', true); view.a.gmail = g; go('reg2', { gmail: g }); },
@@ -451,8 +536,8 @@
       if (!g('name')) return UI.toast('Karobar ka naam likhein', true);
       if (Z.digits(g('mobile')).length < 10) return UI.toast('Sahi mobile number likhein', true);
       db.shop = { gmail: a.gmail, cat: a.cat, catName: g('catName'), name: g('name'), owner: g('owner'), mobile: g('mobile'), address: g('address'), logo: '' };
-      if (!db.trial) db.trial = Date.now();
-      await save(); await checkLic(); root('home');
+      if (!db.trial) db.trial = Date.now(); db.bid = uid();
+      await save(); await checkLic(); root('home'); sync();
     },
     new: () => startNew(), newprod: () => openProd(), editprod: (v) => openProd(db.products.find((p) => p.id === v)), orderprod: (v) => startNew(db.products.find((p) => p.id === v)),
     dena: () => { root('khata'); view.a.dena = 1; render(); }, stage: (v) => { root('orders'); view.a.tab = v; render(); }, exp: (v) => go('exp', { k: v }),
@@ -469,7 +554,7 @@ next: async (v) => {
       if (o.st === 1 && (o.worker || db.people.some((p) => p.kind === 'w'))) {
         const r = await UI.form('Kis ne banaya?', [{ k: 'w', l: 'Karigar', v: o.worker, list: db.people.filter((p) => p.kind === 'w').map((p) => p.name) }, { k: 'a', l: 'Us ki mazdoori', v: labour(o) || '', t: 'num' }], 'Tayyar', 'Khud banaya ho to khali chhor dein.');
         if (!r) return; o.worker = r.w;
-        if (r.w && r.a) { db.ledger.push({ id: uid(), person: findPerson('w', r.w).id, amount: r.a, date: today(), note: `Order ${o.no} · ${qty(o)} ${o.items[0].name}`, order: o.id, n: qty(o) }); msg = r.w + ' ke khatay mein Rs ' + money(r.a); }
+        if (r.w && r.a) { db.ledger.push({ id: uid(), person: findPerson('w', r.w).id, amount: r.a, date: today(), note: `Order ${o.no} · ${qty(o)} ${o.items[0].name}`, order: o.id, n: qty(o) }); msg = U(r.w) + ' ke khatay mein Rs ' + money(r.a); }
       }
       if (o.st === 2) {
         const b = due(o), r = await UI.form('Deliver kar diya?', [{ k: 'got', l: 'Abhi kitni raqam mili', v: b > 0 ? b : '', t: 'num' }, { k: 'date', l: 'Tareekh', v: today(), t: 'date' }], 'Deliver', b > 0 ? 'Baqaya Rs ' + money(b) + '. Kuch na mila ho to 0 likhein.' : '');
@@ -589,7 +674,10 @@ next: async (v) => {
       const c = await Z.returnCode(db.lic, dev); db.released.push(L.p.i); db.lic = ''; db.lastReturn = c; await save(); await checkLic(); keep();
       if (await UI.sheetHtml(`<h2>Wapsi Code</h2><div class="mono" id="rc">${c}</div><p>Yeh code Zahi Tech ko bhejein, phir naye mobile ki key milegi.</p><button class="btn green" data-y>WhatsApp par bhejein</button><button class="btn line" data-x>Band karein</button>`)) Z.waText('03018820444', 'Zahi Order license wapas\nDukaan: ' + db.shop.name + '\nMobile: ' + db.shop.mobile + '\nWapsi Code: ' + c);
     },
-    dobackup: doBackup, restore,
+    dobackup: doBackup, restore, glogin, dsync: () => sync(true),
+    edpay: async () => { const p = db.shop.pay || {}, v = await UI.pick('Kis mein raqam mangwate hain?', [['JazzCash', 'JazzCash'], ['Easypaisa', 'Easypaisa'], ['Bank', 'Bank'], ...(p.no ? [['', 'Number hata dein']] : [])]); if (v == null) return; if (!v) { db.shop.pay = null; return upd(); } const r = await UI.form(v, [{ k: 'no', l: v === 'Bank' ? 'Account number' : 'Number', v: p.via === v ? p.no : db.shop.mobile, req: 1 }, { k: 'name', l: 'Account kis naam par hai', v: p.name || db.shop.owner }], 'Save karein', 'Baqaya wali receipt aur yaad dehani par yeh likha aaye ga.'); if (r) { db.shop.pay = { via: v, ...r }; await upd(); } },
+    lang: async () => { const v = await UI.pick('Zaban', [['ro', 'Roman Urdu'], ['ur', 'اردو']]); if (v) { db.lang = v; setLang(); await upd(); } },
+    share: async () => { const v = await UI.pick('Hisaab bhejein', [['pdf', 'PDF: ' + inPeriod()[1]], ['xlsx', 'Excel: poora hisaab']]); if (!v) return; const f = v === 'pdf' ? await pdf() : xlsx(); await Z.shareFile('zahi-order-hisaab-' + today() + '.' + v, f, 'Zahi Order hisaab'); },
   };
 
   const gate = async () => {
@@ -624,10 +712,10 @@ next: async (v) => {
     }
     if (e.target.id === 'q') { view.a.q = e.target.value; document.getElementById('res').innerHTML = V[view.n]().res; pics(); }
   });
-  if (Z.P('App')) { Z.P('App').addListener('backButton', () => back()); Z.P('App').addListener('resume', async () => { await checkLic(); if (view.n === 'home') keep(); }); }
+  if (Z.P('App')) { Z.P('App').addListener('backButton', () => back()); Z.P('App').addListener('resume', async () => { sync(); await checkLic(); if (view.n === 'home') keep(); }); }
 
   dev = await Z.deviceCode('ZO'); await load();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  if (db.shop) { await save(); await checkLic(); } else view = { n: 'reg1', a: {} };
-  render();
+  if (db.shop) { if (!db.bid) db.bid = uid(); await save(); await checkLic(); setTimeout(() => sync(), 4000); } else view = { n: 'reg1', a: {} };
+  setLang(); render();
 })();

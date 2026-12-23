@@ -12,6 +12,8 @@ Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User develo
 - Karigar `people` mein kind `w` hai; mazdoori laagat mein shamil hai, kharchay mein dobara nahi. Maal "Ban raha" par kam hota hai (`order.used`), "Tayyar" par karigar ka khata. Tayyar maal `product.ready`, `order.ready`. Peechhe jane par sab wapas hota hai.
 - Galla `flow()` se nikalta hai, alag se save nahi hota. PIN laga ho to `SECRET` screens band.
 
+- Urdu likhai `app/www/js/lang.js`: Roman lafz ba lafz Urdu. Naya lafz screen par aaye to wahan jorein. Grahak ka likha naam `U()` mein lapetein taake na badle.
+
 ## Pakke usool
 - License: ECDSA P-256. Private key sirf Key Maker ke andar banti hai. Repo, chat ya log mein KABHI nahi.
 - TEST build: id `.test`, khuli keystore, Key Maker ka Public Code app mein haath se jurta hai.
@@ -21,5 +23,5 @@ Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User develo
 - Category pehle order ke baad lock; license ke baad naam aur Gmail bhi lock.
 
 ## Baqi
-- Google login + Drive mein khudkar backup (Google Cloud OAuth client aur prod keystore ka SHA-1 chahiye). Abhi Gmail likha jata hai, backup file share se jati hai.
+- Google login ka code tayyar (`native/GDrive.java`, `app/www/js/drive.js`, scope sirf drive.appdata). Google Cloud mein Drive API aur Android OAuth client banna baqi: test `pk.zahi.order.test` SHA-1 `28:EC:37:4E:A3:FA:E2:9A:94:15:D3:0D:A1:CC:E7:96:AE:8A:0B:C7`; prod `pk.zahi.order` prod keystore ke SHA-1 ke sath.
 - Prod signing key aur prod build. Play Store version (Google Play Billing) baad mein.

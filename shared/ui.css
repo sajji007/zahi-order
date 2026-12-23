@@ -16,11 +16,11 @@ h2{font-size:18px;font-weight:700}
 main{flex:1;padding:14px 14px 24px;display:flex;flex-direction:column;gap:14px}
 .card{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .list{background:#fff;border-radius:16px;padding:2px 14px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--l);background:none;width:100%;text-align:left}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--l);background:none;width:100%;text-align:start}
 .row:last-child{border-bottom:0}
 .row>:first-child{min-width:0}
 .row b,.row strong{font-weight:600}
-.amt{font-weight:700;white-space:nowrap;text-align:right}
+.amt{font-weight:700;white-space:nowrap;text-align:end}
 .sub{font-size:14px;color:var(--m);font-weight:400}
 .pos{color:var(--g)}.neg{color:var(--r)}
 .big{font:700 46px/1 "Barlow Condensed",sans-serif}
@@ -54,6 +54,16 @@ textarea{resize:vertical}
 .nav button{flex:1;min-height:52px;border:0;border-radius:12px;background:#fff;color:var(--m);font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
 .nav button[aria-current]{background:var(--t);color:var(--g);font-weight:700}
 .empty{text-align:center;color:var(--m);padding:26px 10px}
-.warn{background:var(--r);color:#fff;border-radius:14px;padding:12px 14px;border:0;text-align:left;font-weight:600;width:100%}
+.warn{background:var(--r);color:#fff;border-radius:14px;padding:12px 14px;border:0;text-align:start;font-weight:600;width:100%}
 .note{font-size:14px;color:var(--m)}
 .mono{font:700 28px/1.15 "Barlow Condensed",sans-serif;letter-spacing:.5px}
+.nxt svg{transform:scaleX(-1)}
+.amt,.big,.mono{unicode-bidi:plaintext}
+[dir=rtl]{font-family:Outfit,"Noto Naskh Arabic",sans-serif;line-height:1.55}
+[dir=rtl] .big,[dir=rtl] .mono,[dir=rtl] [style*="Barlow"]{font-family:"Barlow Condensed","Noto Naskh Arabic",sans-serif!important}
+[dir=rtl] .top [data-act=back] svg,[dir=rtl] [aria-label] .bk{transform:scaleX(-1)}
+[dir=rtl] .ib.tint svg{transform:scaleX(-1)}[dir=rtl] .nxt svg{transform:none!important}
+[dir=rtl] input[type=tel],[dir=rtl] input[type=email],[dir=rtl] input[inputmode]{direction:ltr;text-align:right}
+@font-face{font-family:"Noto Naskh Arabic";src:url(fonts/naskh.woff2);font-weight:400 700;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+[dir=rtl] .fld,[dir=rtl] .sub,[dir=rtl] .note{line-height:1.6}
+[dir=rtl] .chip,[dir=rtl] .btn,[dir=rtl] .tag{line-height:1.35}

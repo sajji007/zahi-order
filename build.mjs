@@ -24,6 +24,7 @@ for (const [dir, a] of Object.entries(cfg.apps)) {
   const nm = path.join(root, 'node_modules');
   fs.copyFileSync(path.join(nm, '@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2'), path.join(www, 'fonts/outfit.woff2'));
   fs.copyFileSync(path.join(nm, '@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2'), path.join(www, 'fonts/barlow-condensed.woff2'));
+  fs.copyFileSync(path.join(nm, '@fontsource-variable/noto-naskh-arabic/files/noto-naskh-arabic-arabic-wght-normal.woff2'), path.join(www, 'fonts/naskh.woff2'));
   fs.writeFileSync(path.join(www, 'config.js'), `window.CONFIG = ${JSON.stringify({ VERSION, TEST, PUBLIC_KEY: TEST ? '' : cfg.publicKey })};\n`);
   fs.writeFileSync(path.join(www, 'index.html'), `<!doctype html>
 <html lang="ur-Latn">
@@ -51,8 +52,10 @@ ${a.scripts.map((s) => `<script src="js/${s}.js"></script>`).join('\n')}
   execFileSync('node', [path.join(nm, '@capacitor/cli/bin/capacitor'), 'add', 'android'], { cwd: out, stdio: 'inherit' });
 
   const and = path.join(out, 'android'), main = path.join(and, 'app/src/main'), res = path.join(main, 'res'), java = path.join(main, 'java', ...id.split('.'));
-  fs.writeFileSync(path.join(java, 'WaShare.java'), fs.readFileSync(path.join(root, 'native/WaShare.java'), 'utf8').replace('__PKG__', id));
-  edit(path.join(java, 'MainActivity.java'), ['super.onCreate(', 'registerPlugin(WaShare.class);\n        super.onCreate(']);
+  const own = dir === 'app' ? ['WaShare', 'GDrive'] : ['WaShare'];
+  for (const c of own) fs.writeFileSync(path.join(java, c + '.java'), fs.readFileSync(path.join(root, `native/${c}.java`), 'utf8').replace('__PKG__', id));
+  edit(path.join(java, 'MainActivity.java'), ['super.onCreate(', own.map((c) => `registerPlugin(${c}.class);\n        `).join('') + 'super.onCreate(']);
+  if (dir === 'app') edit(path.join(and, 'app/build.gradle'), ['dependencies {', 'dependencies {\n    implementation "com.google.android.gms:play-services-auth:21.6.0"']);
   fs.writeFileSync(path.join(res, 'xml/backup_old.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<full-backup-content>\n    <include domain="file" path="auto.json" />\n</full-backup-content>\n');
   fs.writeFileSync(path.join(res, 'xml/backup_new.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<data-extraction-rules>\n    <cloud-backup><include domain="file" path="auto.json" /></cloud-backup>\n    <device-transfer><include domain="file" path="auto.json" /></device-transfer>\n</data-extraction-rules>\n');
   const mic = dir === 'app' ? '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n' : '';

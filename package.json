@@ -2,10 +2,20 @@
   "name": "zahi-order",
   "private": true,
   "description": "Zahi Order aur Zahi Key Maker (Zahi Tech)",
-  "scripts": { "build": "node build.mjs", "test": "node build.mjs test && node tests/run.mjs" },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs test && node tests/run.mjs"
+  },
   "dependencies": {
-    "@capacitor/android": "9.2.1", "@capacitor/app": "9.0.3", "@capacitor/cli": "9.2.1", "@capacitor/core": "9.2.1",
-    "@capacitor/device": "9.0.3", "@capacitor/filesystem": "9.0.0", "@capacitor/share": "9.0.3",
-    "@fontsource-variable/outfit": "5.3.1", "@fontsource/barlow-condensed": "5.3.1"
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/device": "9.0.3",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/share": "9.0.3",
+    "@fontsource-variable/noto-naskh-arabic": "5.3.1",
+    "@fontsource-variable/outfit": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1"
   }
 }

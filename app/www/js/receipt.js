@@ -82,6 +82,7 @@
       const clear = d.baqaya === 0, adv = d.baqaya < 0;
       text(adv ? 'Aap ka zyada jama' : 'Baqaya', X + 226, y + 38, F(600, 22), K); text(clear ? 'Clear' : 'Rs ' + money(Math.abs(d.baqaya)), X + 226, y + 84, F(800, 45), K, 'left', w - 246);
       y += 104 + 28;
+      if (d.pay) { x.fillStyle = T; x.beginPath(); x.roundRect(X, y - 10, w, 78, 16); x.fill(); text(d.pay.via + (d.pay.name ? ' · ' + d.pay.name : ''), X + 18, y + 20, F(400, 21), '#3B5A4E', 'left', w - 36); text(d.pay.no, X + 18, y + 54, F(700, 30), K, 'left', w - 36); y += 92; }
       x.fillStyle = B; x.fillRect(L, y, W, 80);
       if (d.foot) { text(d.foot[0], X, y + 48, F(400, 27), '#fff'); text(d.foot[1], R, y + 48, F(700, 27), '#fff', 'right'); }
       y += 78; x.restore();

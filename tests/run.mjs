@@ -11,11 +11,26 @@ const TY = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: '
 const serve = (dir) => new Promise((ok) => { const s = http.createServer((q, r) => { const f = path.join(root, dir, 'www', q.url === '/' ? 'index.html' : q.url.split('?')[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TY[f.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(0, () => ok(s)); });
 const S = { app: await serve('app'), keymaker: await serve('keymaker') };
 const br = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
-const errors = []; let n = 0;
+const miss = new Set(), errors = []; let n = 0;
 const ok = (t) => console.log(`${++n}. ${t}`);
-const phone = async (app, at) => {
+const drive = new Map(); let fid = 0; // naqli Google Drive
+const phone = async (app, at, google) => {
   const c = await br.newContext({ viewport: { width: 360, height: 740 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
+  if (app === 'app') { await c.exposeFunction('__miss', (w) => miss.add(w)); await c.addInitScript(() => { window.__trace = 1; }); }
   await c.addInitScript(() => { window.opened = []; window.open = (u) => { window.opened.push(u); }; });
+  if (google) {
+    await c.addInitScript((g) => { window.Capacitor = { isNativePlatform: () => true, Plugins: { GDrive: { authorize: async (o) => { if (window.__fail) throw Object.assign(new Error('x'), { code: window.__fail }); return { token: g }; } } } }; }, google);
+    await c.route('https://www.googleapis.com/**', async (rt) => {
+      const q = rt.request(), u = new URL(q.url()), h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, js = (o) => rt.fulfill({ headers: h, json: o });
+      if (q.method() === 'OPTIONS') return rt.fulfill({ status: 204, headers: h });
+      const me = q.headers().authorization.slice(7); if (!drive.has(me)) drive.set(me, new Map()); const d = drive.get(me), id = u.pathname.split('/').pop();
+      if (u.pathname.endsWith('userinfo')) return js({ email: me });
+      if (q.method() === 'POST') { const b = q.postDataBuffer(), sep = b.indexOf('\r\n\r\n'), e1 = b.indexOf('\r\n--', sep), s2 = b.indexOf('\r\n\r\n', e1), e2 = b.lastIndexOf('\r\n--'), n2 = JSON.parse(b.subarray(sep + 4, e1)); assert.deepEqual(n2.parents, ['appDataFolder']); d.set('f' + ++fid, { name: n2.name, body: b.subarray(s2 + 4, e2) }); return js({ id: 'f' + fid }); }
+      if (q.method() === 'PATCH') { if (u.pathname.startsWith('/upload')) d.get(id).body = q.postDataBuffer(); else d.get(id).name = q.postDataJSON().name; return js({}); }
+      if (u.searchParams.get('alt')) return rt.fulfill({ headers: h, body: d.get(id).body });
+      return js({ files: [...d].map(([i2, f]) => ({ id: i2, name: f.name })) });
+    });
+  }
   const p = await c.newPage(); if (at) await p.clock.setFixedTime(at);
   p.on('pageerror', (e) => errors.push(app + ': ' + e.message)); p.on('console', (m) => m.type() === 'error' && !/favicon|404/.test(m.text()) && errors.push(app + ': ' + m.text()));
   await p.goto(`http://localhost:${S[app].address().port}/`); await p.waitForSelector('#app main');
@@ -143,5 +158,25 @@ await m.act('back'); await m.p.click('[data-go=catalog]'); await m.act('mkcatalo
 await m.p.click('[data-go=settings]'); await m.act('setpin'); await form({ p: '4321', q: '4321' }); await m.toast('PIN lag gaya'); await m.p.reload(); await m.has('••••'); await m.go('report'); await m.p.fill('#gpin', '1111'); await m.yes(); await m.toast('PIN ghalat');
 await m.go('orders'); await m.p.click('#res [data-order]'); assert.ok(!/Laagat|munafa/i.test(await m.text())); await m.act('edit'); assert.ok(!/Laagat|munafa/i.test(await m.text())); await m.act('back'); await m.act('back'); await m.shot('35-pin'); await m.go('report'); await m.p.fill('#gpin', '4321'); await m.yes(); await m.has('Net profit'); ok('PIN: laagat, munafa, khata chhupe, order khule');
 await m.go('home'); await m.act('relock'); await m.has('••••'); await m.go('khata'); await m.p.click('[data-forgot]'); await m.f('g', 'm@gmail.com'); await m.f('m', '03001112223'); await m.ok(); await m.toast('PIN hat gaya'); await m.has('Kul lena'); ok('PIN bhoolne ka raasta');
+// ---- 1.3: payment number, top report, PDF, Excel, Urdu ----
+await m.go('home'); await m.p.click('[data-go=settings]'); await m.act('edpay'); await m.pick('JazzCash'); await form({ no: '0300-9998887', name: 'Madni' }); await m.has('0300-9998887');
+await m.act('back'); await m.go('orders'); await m.p.click('#res [data-order]'); await m.act('receipt'); await m.p.waitForSelector('.sheet img'); [dl] = await Promise.all([m.p.waitForEvent('download'), m.yes()]); if (shots) await dl.saveAs(`${shots}/receipt-pay.png`);
+await m.act('remind'); await m.pick('wa'); assert.match(await m.last(), /JazzCash: 0300-9998887 \(Madni\)/); ok('Payment number receipt aur yaad dehani par');
+await m.act('back'); await m.go('report'); await m.has('Sab se zyada bikne'); await m.has('Murghi pinjra');
+for (const v of ['pdf', 'xlsx']) { await m.act('share'); [dl] = await Promise.all([m.p.waitForEvent('download'), m.pick(v)]); await dl.saveAs('/tmp/hisaab.' + v); } ok('PDF aur Excel bane');
+await m.go('home'); await m.p.click('[data-go=settings]'); await m.act('lang'); await m.pick('ur'); await m.has('سیٹنگز'); await m.p.evaluate(() => window.scrollTo(0, 0)); await m.shot('40-ur-settings'); await m.wide('ur settings'); await m.act('back'); await m.has('Madni Pinjra'); await m.shot('41-ur-home'); await m.wide('ur home');
+for (const v of ['orders', 'products', 'khata', 'report']) { await m.go(v); await m.shot('42-ur-' + v); await m.wide('ur ' + v); }
+await m.go('home'); await m.act('new'); await m.act('more'); await m.p.evaluate(() => window.scrollTo(0, 0)); await m.shot('43-ur-form'); await m.wide('ur form'); await m.act('addcost'); await m.shot('44-ur-sheet'); await m.p.click('.sheet [data-x]'); await m.p.reload(); await m.has('نیا آرڈر'); ok('Urdu likhai har screen par');
+// ---- Gmail login aur Drive ----
+const G = 'g1@gmail.com', names = () => [...drive.get(G).values()].map((f) => f.name).sort(), mainF = () => JSON.parse([...drive.get(G).values()].find((f) => f.name === 'zahi-order.json').body);
+const s1 = await phone('app', T0, G); await s1.act('glogin'); await s1.act('cat', 'pinjra'); await s1.p.fill('#r-name', 'Drive Pinjra'); await s1.p.fill('#r-mobile', '0300-7778889'); await s1.act('reg3'); await s1.has('Drive Pinjra');
+await s1.act('new'); await s1.set('name', 'Kashif'); await s1.act('iname', 'Tota pinjra'); await s1.set('items.0.rate', 900); const [f5] = await Promise.all([s1.p.waitForEvent('filechooser'), s1.act('photo')]); await f5.setFiles(path.join(import.meta.dirname, '../native/icons/app.png')); await s1.p.waitForSelector('img[src^=blob]'); await s1.act('saveorder'); await s1.has('Order 101'); await s1.act('back');
+await s1.p.click('[data-go=settings]'); await s1.p.click('[data-go=backup]'); await s1.act('dsync'); await s1.toast('Backup ho gaya'); assert.equal(names().filter((x) => /^m-/.test(x)).length, 1); assert.equal(mainF().db.orders.length, 1); ok('Gmail login aur Drive mein backup, tasveer samait');
+const s2 = await phone('app', day(5), G); await s2.act('glogin'); await s2.pick('get'); await s2.has('Drive Pinjra'); await s2.has('Demo: 9 din baqi'); await s2.p.waitForTimeout(500); await s2.go('orders'); await s2.p.click('#res [data-order]'); await s2.has('Kashif'); await s2.p.waitForSelector('img[src^=blob]'); ok('Naye mobile par ek login se sab wapas, demo ki tareekh wohi');
+await s1.act('dsync'); await s1.toast('doosre mobile'); await s1.has('Ruka hua hai'); ok('Purana mobile naye backup ko nahi mitata');
+const s3 = await phone('app', day(20), G); await s3.act('glogin'); await s3.pick('no'); await s3.act('cat', 'pinjra'); await s3.p.fill('#r-name', 'Naya Naam'); await s3.p.fill('#r-mobile', '0300-7778889'); await s3.act('reg3'); await s3.has('muddat khatam'); assert.ok(names().some((x) => x.startsWith('purana-'))); ok('App delete kar ke dobara demo nahi milta, purana backup mehfooz');
+const s4 = await phone('app', T0, 'g4@gmail.com'); await s4.p.evaluate(() => { window.__fail = '10'; }); await s4.act('glogin'); await s4.toast('Google setup'); await s4.p.waitForSelector('#gmail'); ok('Google setup na ho to test version ruka nahi rehta');
 await br.close(); Object.values(S).forEach((s) => s.close());
+// app ke har jumle ka har lafz Urdu mein hona chahiye
+if (miss.size) console.log('Urdu mein nahi:', [...miss].join(' '));
 assert.deepEqual(errors, []); console.log('Sab theek.');
