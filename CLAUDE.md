@@ -9,6 +9,9 @@ Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User develo
 - Nayi category: `app/www/js/data.js`.
 - Products: laagat order mein copy hoti hai (`item.costs`), taake product badalne se purane order na badlein. `order.costs` us order ka extra kharcha hai.
 
+- Karigar `people` mein kind `w` hai; mazdoori laagat mein shamil hai, kharchay mein dobara nahi. Maal "Ban raha" par kam hota hai (`order.used`), "Tayyar" par karigar ka khata. Tayyar maal `product.ready`, `order.ready`. Peechhe jane par sab wapas hota hai.
+- Galla `flow()` se nikalta hai, alag se save nahi hota. PIN laga ho to `SECRET` screens band.
+
 ## Pakke usool
 - License: ECDSA P-256. Private key sirf Key Maker ke andar banti hai. Repo, chat ya log mein KABHI nahi.
 - TEST build: id `.test`, khuli keystore, Key Maker ka Public Code app mein haath se jurta hai.

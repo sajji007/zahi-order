@@ -92,4 +92,23 @@
     c.width = 1280; c.height = Math.ceil(H) * 2; x.scale(2, 2); paint(Math.ceil(H));
     return new Promise((ok) => c.toBlob(ok, 'image/png'));
   };
+
+  // Rate list: products ki tasveer aur rate. Laagat yahan kabhi nahi aati.
+  window.drawCatalog = async (shop, l, date) => {
+    await Promise.all([document.fonts.load(F(700, 30)), document.fonts.load(BC(60))]);
+    const ims = await Promise.all(l.map((p) => (p.img ? img(p.img) : null)));
+    const c = document.createElement('canvas'), x = c.getContext('2d'), any = ims.some(Boolean), CH = any ? 360 : 158, rows = Math.ceil(l.length / 2), H = 190 + rows * (CH + 20) + 70;
+    c.width = 1280; c.height = H * 2; x.scale(2, 2);
+    const fit = (t, px, py, f, col, max, al = 'left') => { x.font = f; x.fillStyle = col; x.textAlign = al; let s = parseFloat(f.match(/(\d+)px/)[1]); while (x.measureText(t).width > max && s > 18) { s--; x.font = f.replace(/\d+px/, s + 'px'); } if (x.measureText(t).width > max) { while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); t = t.trimEnd() + '…'; } x.fillText(t, px, py); };
+    const box = (a, b, w, h, r, col) => { x.fillStyle = col; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
+    x.fillStyle = G; x.fillRect(0, 0, 640, H); x.fillStyle = B; x.fillRect(0, 0, 640, 164);
+    fit(shop.name, 320, 66, BC(58), '#fff', 590, 'center'); fit([shop.mobile, shop.address].filter(Boolean).join(' · '), 320, 102, F(400, 24), '#fff', 590, 'center'); fit('Rate list · ' + dmy(date), 320, 140, F(700, 24), Y, 590, 'center');
+    l.forEach((p, i) => {
+      const last = i === l.length - 1 && l.length % 2, a = last ? 170 : i % 2 ? 330 : 20, b = 184 + Math.floor(i / 2) * (CH + 20); box(a, b, 290, CH, 20, '#fff');
+      if (any) { x.save(); x.beginPath(); x.roundRect(a + 10, b + 10, 270, 202, 14); x.fillStyle = T; x.fill(); x.clip(); const m = ims[i]; if (m) { const k = Math.max(270 / m.width, 202 / m.height); x.drawImage(m, a + 145 - m.width * k / 2, b + 111 - m.height * k / 2, m.width * k, m.height * k); } else fit(p.name.slice(0, 1).toUpperCase(), a + 145, b + 140, BC(90), '#8FB8A7', 200, 'center'); x.restore(); }
+      const y = b + CH - 146; fit(p.name, a + 18, y + 34, F(700, 25), K, 254); fit(p.sub || ' ', a + 18, y + 62, F(400, 20), M, 254); box(a + 14, y + 78, 262, 54, 12, Y); fit('Rs ' + money(p.rate), a + 145, y + 116, F(800, 32), K, 240, 'center');
+    });
+    fit('Powered by Zahi Tech · 0301-8820444', 320, H - 26, F(500, 21), '#fff', 600, 'center');
+    return new Promise((ok) => c.toBlob(ok, 'image/png'));
+  };
 })();
