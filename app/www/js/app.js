@@ -35,7 +35,7 @@
   const today = () => iso(Date.now());
   const cat = () => CATS[db.shop.cat];
   const catName = () => (db.shop.cat === 'other' ? U(db.shop.catName) : cat().name);
-  const gOn = () => Z.P('GDrive') && (CFG.TEST || CFG.GOOGLE); // Google Cloud ki setup ke baad hi login dikhe
+  const gOn = () => Z.P('GDrive');
   const pubKey = () => CFG.PUBLIC_KEY || (CFG.TEST ? db.testKey || '' : '');
 
   // ---------- license ----------
@@ -481,10 +481,11 @@
   };
   const glogin = async () => {
     let em; try { em = await Drive.login(); } catch (e) {
-      if (e.code === 'cancel') return UI.toast('Login mukammal nahi hua', true);
+      if (e.code === 'cancel' && (CFG.GOOGLE || db.shop)) return UI.toast('Login mukammal nahi hua', true);
       if (!navigator.onLine) return UI.toast('Login ke liye internet chahiye', true);
       console.warn('google', e.code, e.message);
-      if (CFG.TEST && !db.shop) { view.a.typed = 1; render(); return UI.toast('Google setup abhi baqi hai. Gmail likh dein', true); }
+      // Google login na chale (setup baqi, ya mobile mein Play Services nahi) to grahak ruke nahi
+      if (!db.shop) { view.a.typed = 1; render(); return UI.toast('Google login nahi hua. Gmail likh dein', true); }
       return UI.toast('Google login nahi hua (' + (e.code || '') + ')', true);
     }
     if (db.shop && L.st === 'paid' && db.shop.gmail !== em) { Drive.logout(); return UI.toast('License ' + db.shop.gmail + ' ka hai. Usi se login karein', true); }

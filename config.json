@@ -1,6 +1,6 @@
 {
   "version": "1.4",
-  "publicKey": "",
+  "publicKey": "4fitddwzITjVzgObCl1MoixqMNoMlpmxae6HhZ6QpD0.ghdxc4H1KR-RHL4i7lswh9Yc_lStwdpcwaRYMdZ5LP0",
   "googleReady": false,
   "apps": {
     "app": { "id": "pk.zahi.order", "name": "Zahi Order", "color": "#0B6B4F", "scripts": ["lang", "data", "receipt", "export", "drive", "app"] },
