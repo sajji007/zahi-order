@@ -26,9 +26,9 @@ Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User develo
 - Category pehle order ke baad lock; license ke baad naam aur Gmail bhi lock.
 
 ## Web page
-- `site/` = orderbook.zahi.pk (home aur privacy policy). Cloudflare **Pages** (Workers nahi, kuch network Workers ke address block karte hain), output folder `site`, build command khali. App ka data ka tareeqa badle to `site/privacy.html` bhi badlein.
-- `*.zahi.pk` Zahi School ka hai, us record ko na chherein; sirf `orderbook` ka alag record.
+- `site/` = https://orderbook.zahi.pk (home) aur `/privacy`. Cloudflare Pages project `zahi-orderbook`, direct upload (git se juda nahi): `site/` badle to us ki files ka zip Cloudflare mein "Create deployment" se dobara dalein. App ke data ka tareeqa badle to `site/privacy.html` bhi badlein.
+- DNS record `orderbook` "DNS only" rahe; "Proxied" par user ke internet mein page nahi khulta. zahi.pk ke baqi records na chherein.
 
 ## Baqi
-- Google Cloud project `zahi-order` (sajji007@gmail.com): Drive API aur prod Android client ban chuke, status Testing, test user sajji007@gmail.com. Baqi: orderbook.zahi.pk live karna, Branding page par link dalna, Publish, phir `googleReady: true`.
+- Google Cloud project `zahi-order` (sajji007@gmail.com): Drive API, prod Android client, Branding aur Publish (In production) ho chuke. Jab user bataye ke Gmail login chal gaya to `googleReady: true` kar ke nayi APK dein.
 - Prod key aur build ban chuki. Play Store version (Google Play Billing) baad mein.
