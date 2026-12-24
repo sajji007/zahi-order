@@ -1,0 +1,7 @@
+Starting: Intent { cmp=pk.zahi.keymaker/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: pk.zahi.keymaker/.MainActivity
+TotalTime: 2850
+WaitTime: 2871
+Complete

@@ -1,0 +1,50 @@
+12-24 12:12:19.716   521  1026 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=pk.zahi.keymaker/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-24 12:12:19.755  2725  2725 I k.zahi.keymaker: Using CollectorTypeCC GC.
+12-24 12:12:19.756  2725  2725 W k.zahi.keymaker: Unexpected CPU variant for x86: x86_64.
+12-24 12:12:19.756  2725  2725 W k.zahi.keymaker: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-24 12:12:19.757  2725  2725 E k.zahi.keymaker: Not starting debugger since process cannot load the jdwp agent.
+12-24 12:12:19.815   521   853 I ActivityManager: Start proc 2725:pk.zahi.keymaker/u0a192 for next-top-activity {pk.zahi.keymaker/pk.zahi.keymaker.MainActivity}
+12-24 12:12:19.829  2725  2725 D nativeloader: Configuring clns-6 for other apk /data/app/~~CZWm5eaUmercgGhLohc5iQ==/pk.zahi.keymaker-ooDXzKTR1afcOeKs1pNF-A==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~CZWm5eaUmercgGhLohc5iQ==/pk.zahi.keymaker-ooDXzKTR1afcOeKs1pNF-A==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/pk.zahi.keymaker
+12-24 12:12:19.856  2725  2725 V GraphicsEnvironment: ANGLE GameManagerService for pk.zahi.keymaker: false
+12-24 12:12:19.856  2725  2725 V GraphicsEnvironment: pk.zahi.keymaker is not listed in per-application setting
+12-24 12:12:19.958   521   927 D CoreBackPreview: Window{7153204 u0 Splash Screen pk.zahi.keymaker}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c5766b6, mPriority=0, mIsAnimationCallback=false}
+12-24 12:12:20.007   521   833 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='pk.zahi.keymaker, mAppProcessToken='null'}
+12-24 12:12:20.400   521   583 I ActivityManager: Start proc 2851:com.android.chrome/u0a150 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+12-24 12:12:20.675  2725  2725 W k.zahi.keymaker: Entry not found
+12-24 12:12:20.761  2725  2899 I cr_VariationsUtils: Failed reading seed file "/data/user/0/pk.zahi.keymaker/app_webview/variations_seed_new"
+12-24 12:12:20.761  2725  2899 I cr_VariationsUtils: Failed reading seed file "/data/user/0/pk.zahi.keymaker/app_webview/variations_seed"
+12-24 12:12:20.788   521   583 I ActivityManager: Start proc 2901:com.google.android.webview:webview_service/u0a134 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-24 12:12:20.907   521   570 V WindowManager:     info={id=7 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{4bff57b Task{11dfaf8 #8 type=standard A=10192:pk.zahi.keymaker}}} m=OPEN f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0xad4575 sb=Rect(0, 0 - 1080, 2280) eb=Rect(0, 0 - 1080, 2280) d=0},{WCT{RemoteToken{aa92f98 Task{ae14c6a #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x1ea7366 sb=Rect(0, 0 - 1080, 2280) eb=Rect(0, 0 - 1080, 2280) d=0},{null m=TO_BACK f=IS_WALLPAPER p=WCT{RemoteToken{e19c3f1 Display{#0 state=ON size=1080x2280 ROTATION_0}}} leash=Surface(name=WallpaperWindowToken{a79986b token=android.os.Binder@cae01ba})/@0x7658f0d sb=Rect(0, 0 - 1080, 2280) eb=Rect(0, 0 - 1080, 2280) d=0},{WCT{RemoteToken{e19c3f1 Display{#0 state=ON size=1080x2280 ROTATION_0}}} m=CHANGE f=SHOW_WALLPAPER|IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x6fa526 sb=Rect(0, 0 - 1080, 2280) eb=Rect(0, 0 - 1080, 2280) d=0}]}
+12-24 12:12:21.028  1079  1079 D CarrierSvcBindHelper: onPackageAdded: pk.zahi.keymaker
+12-24 12:12:21.464  1079  1374 D ImsResolver: maybeAddedImsService, packageName: pk.zahi.keymaker
+12-24 12:12:21.667  2725  3006 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-24 12:12:21.803   521   583 I ActivityManager: Start proc 3074:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {pk.zahi.keymaker/org.chromium.content.app.SandboxedProcessService0:0}
+12-24 12:12:21.901  2725  3008 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/pk.zahi.keymaker/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-24 12:12:21.901  2725  3008 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-24 12:12:21.901  2725  3008 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/pk.zahi.keymaker/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-24 12:12:21.901  2725  3008 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-24 12:12:22.009  2725  2725 D Capacitor: Starting BridgeActivity
+12-24 12:12:22.122   521  2627 D CoreBackPreview: Window{669f3a6 u0 pk.zahi.keymaker/pk.zahi.keymaker.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@21ec6df, mPriority=0, mIsAnimationCallback=false}
+12-24 12:12:22.574  3074  3074 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-24 12:12:22.581   521   567 W InputManager-JNI: Input channel object '7153204 Splash Screen pk.zahi.keymaker (client)' was disposed without first being removed with the input manager!
+12-24 12:12:22.584   521  2092 D CoreBackPreview: Window{7153204 u0 Splash Screen pk.zahi.keymaker EXITING}: Setting back callback null
+12-24 12:12:22.598   521  2094 I ImeTracker: pk.zahi.keymaker:78f143c7: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-24 12:12:22.598   521  2094 I ImeTracker: pk.zahi.keymaker:78f143c7: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 12:12:22.638  1578  1578 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=pk.zahi.keymaker fieldId=0 fieldName=null extras=null}, false)
+12-24 12:12:22.813   521   570 I ActivityTaskManager: Displayed pk.zahi.keymaker/.MainActivity for user 0: +2s850ms
+12-24 12:12:24.581   865   865 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: pk.zahi.keymaker, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-24 12:12:24.641   521   583 I ActivityManager: Start proc 3368:com.google.android.webview:webview_apk/u0a134 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-24 12:12:24.733  1666  1666 I AiAiEcho: AppFetcherImplV2 updateApps package:[pk.zahi.keymaker], userId:[0], reason:[package is added.].
+12-24 12:12:25.647  2725  3488 D ProfileInstaller: Installing profile for pk.zahi.keymaker
+12-24 12:12:26.048  3368  3514 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:48)
+12-24 12:12:26.153  1838  2382 W earchbox:search: Verification of void jf.onResponseStarted(org.chromium.net.UrlRequest, org.chromium.net.UrlResponseInfo) took 343.150ms (17.49 bytecodes/s) (1472B approximate peak alloc)
+12-24 12:12:26.609  1838  3523 W earchbox:search: Long monitor contention with owner ThreadPoolForeg (3496) at org.chromium.net.AndroidCertVerifyResult hc.b(byte[][], java.lang.String, java.lang.String)(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):36) waiters=0 in void hc.i() for 180ms
+12-24 12:12:27.856  2725  3006 W k.zahi.keymaker: Long monitor contention with owner EmojiCompatInitializer (3169) at android.content.IContentProvider android.app.ActivityThread.acquireProvider(android.content.Context, java.lang.String, int, boolean)(ActivityThread.java:7330) waiters=0 in android.content.IContentProvider android.app.ActivityThread.acquireProvider(android.content.Context, java.lang.String, int, boolean) for 4.977s
+12-24 12:12:38.772  1439  4578 I FontLog : Package pk.zahi.keymaker has no metadata [CONTEXT service_id=132 ]
+12-24 12:12:38.784  1490  4432 I BlockstoreStorage: Clearing Blockstore Data for package pk.zahi.keymaker [CONTEXT service_id=258 ]
+12-24 12:12:48.217  4988  4988 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 12:12:48.232  4988  4988 I AndroidRuntime: Using default boot image
+12-24 12:12:48.232  4988  4988 I AndroidRuntime: Leaving lock profiling enabled
+12-24 12:12:48.368  4988  4988 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 12:12:48.432  4988  4988 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 12:12:49.608  4988  4988 D AndroidRuntime: Shutting down VM
