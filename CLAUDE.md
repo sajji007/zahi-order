@@ -20,7 +20,7 @@ Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User develo
 ## Pakke usool
 - License: ECDSA P-256. Private key sirf Key Maker ke andar banti hai. Repo, chat ya log mein KABHI nahi.
 - TEST build: id `.test`, khuli keystore, Key Maker ka Public Code app mein haath se jurta hai.
-- PROD build: `CHANNEL=prod`, `config.json` mein `publicKey`, aur apni keystore (GitHub Secrets). App id aur keystore kabhi na badlein, warna update aur Device Code toot jayenge.
+- PROD build: GitHub `prod` release mein bina signature ki APK aur `apksigner.jar` rakhta hai. Dastakhat chat session mein hote hain: keystore `zahi-order-signing.jks` (alias `zahi`, SHA-1 `0C:AC:C1:E6:84:76:BD:2F:55:98:6B:C7:01:4D:C5:7A:44:0C:AA:7F`) user ke paas mehfooz hai, naye session mein us se file mangein. Repo mein kabhi nahi. Zahi Order prod `config.json` ke `publicKey` ke baghair nahi banti. `googleReady` tab true karein jab Google Cloud mein `pk.zahi.order` ka client ban jaye. Test: `node tests/prod.mjs`. App id aur keystore kabhi na badlein, warna update aur Device Code toot jayenge.
 - Update se purana data kabhi na toote: `db` mein sirf naye khane jorein.
 - Laagat aur munafa receipt par kabhi na aayein. Munafa mein sirf deliver hue order; advance aur delivery kiraya shamil nahi.
 - Category pehle order ke baad lock; license ke baad naam aur Gmail bhi lock.

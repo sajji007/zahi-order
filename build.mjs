@@ -8,7 +8,8 @@ const root = import.meta.dirname, webOnly = process.argv[2] === 'test';
 const cfg = JSON.parse(fs.readFileSync(path.join(root, 'config.json'), 'utf8'));
 const TEST = process.env.CHANNEL !== 'prod', build = process.env.BUILD_NUMBER || '1';
 const VERSION = `${cfg.version}.${build}`;
-if (!TEST && !cfg.publicKey) throw new Error('prod build ke liye config.json mein publicKey zaroori hai');
+// PROD: yahan APK bina signature ke banti hai. Pakki signing key repo ya GitHub par nahi, dastakhat baad mein alag hote hain.
+const KEY = process.env.PUBLIC_KEY || cfg.publicKey, SIGN = !!process.env.ZAHI_KEYSTORE;
 const edit = (f, ...subs) => {
   let s = fs.readFileSync(f, 'utf8');
   for (const [a, b] of subs) { if (!s.includes(a)) throw new Error(`${f}: "${a}" nahi mila`); s = s.replace(a, b); }
@@ -16,6 +17,7 @@ const edit = (f, ...subs) => {
 };
 
 for (const [dir, a] of Object.entries(cfg.apps)) {
+  if (!TEST && dir === 'app' && !KEY) { console.log('Zahi Order (PROD) chhor di: config.json mein publicKey nahi'); fs.rmSync(path.join(root, 'out', dir), { recursive: true, force: true }); continue; }
   const out = path.join(root, 'out', dir), www = path.join(out, 'www');
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(path.join(www, 'fonts'), { recursive: true });
@@ -25,7 +27,7 @@ for (const [dir, a] of Object.entries(cfg.apps)) {
   fs.copyFileSync(path.join(nm, '@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2'), path.join(www, 'fonts/outfit.woff2'));
   fs.copyFileSync(path.join(nm, '@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2'), path.join(www, 'fonts/barlow-condensed.woff2'));
   fs.copyFileSync(path.join(nm, '@fontsource-variable/noto-naskh-arabic/files/noto-naskh-arabic-arabic-wght-normal.woff2'), path.join(www, 'fonts/naskh.woff2'));
-  fs.writeFileSync(path.join(www, 'config.js'), `window.CONFIG = ${JSON.stringify({ VERSION, TEST, PUBLIC_KEY: TEST ? '' : cfg.publicKey })};\n`);
+  fs.writeFileSync(path.join(www, 'config.js'), `window.CONFIG = ${JSON.stringify({ VERSION, TEST, PUBLIC_KEY: TEST ? '' : KEY, GOOGLE: !!cfg.googleReady })};\n`);
   fs.writeFileSync(path.join(www, 'index.html'), `<!doctype html>
 <html lang="ur-Latn">
 <head>
@@ -74,7 +76,8 @@ ${a.scripts.map((s) => `<script src="js/${s}.js"></script>`).join('\n')}
   fs.writeFileSync(path.join(res, 'drawable/splash.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="${a.color}" /></shape>\n`);
   edit(path.join(and, 'app/build.gradle'),
     ['versionCode 1', `versionCode ${build}`], ['versionName "1.0"', `versionName "${VERSION}"`],
-    ['    buildTypes {', '    signingConfigs {\n        zahi {\n            storeFile file(System.getenv("ZAHI_KEYSTORE"))\n            storePassword System.getenv("ZAHI_KEYSTORE_PASS")\n            keyAlias System.getenv("ZAHI_KEY_ALIAS")\n            keyPassword System.getenv("ZAHI_KEYSTORE_PASS")\n        }\n    }\n    buildTypes {'],
-    ['minifyEnabled true', 'minifyEnabled false\n            signingConfig signingConfigs.zahi']);
+    ['minifyEnabled true', 'minifyEnabled false'],
+    ...(SIGN ? [['    buildTypes {', '    signingConfigs {\n        zahi {\n            storeFile file(System.getenv("ZAHI_KEYSTORE"))\n            storePassword System.getenv("ZAHI_KEYSTORE_PASS")\n            keyAlias System.getenv("ZAHI_KEY_ALIAS")\n            keyPassword System.getenv("ZAHI_KEYSTORE_PASS")\n        }\n    }\n    buildTypes {'],
+      ['minifyEnabled false', 'minifyEnabled false\n            signingConfig signingConfigs.zahi']] : []));
 }
 console.log('Tayyar:', VERSION, TEST ? '(TEST)' : '(PROD)');

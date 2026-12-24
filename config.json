@@ -1,6 +1,7 @@
 {
   "version": "1.4",
   "publicKey": "",
+  "googleReady": false,
   "apps": {
     "app": { "id": "pk.zahi.order", "name": "Zahi Order", "color": "#0B6B4F", "scripts": ["lang", "data", "receipt", "export", "drive", "app"] },
     "keymaker": { "id": "pk.zahi.keymaker", "name": "Zahi Key Maker", "color": "#14213D", "scripts": ["app"] }

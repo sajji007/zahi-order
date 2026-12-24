@@ -39,9 +39,21 @@ jobs:
           cp out/keymaker/android/app/build/outputs/apk/release/app-release.apk apk/ZahiKeyMaker-test.apk
           "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs apk/ZahiOrder-test.apk
           ls -l apk
+      - name: Grahak wali APK (bina signature)
+        run: |
+          unset ZAHI_KEYSTORE ZAHI_KEYSTORE_PASS ZAHI_KEY_ALIAS
+          export CHANNEL=prod
+          node build.mjs
+          mkdir prod
+          for a in app keymaker; do [ -d out/$a ] || continue; (cd out/$a/android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease); cp out/$a/android/app/build/outputs/apk/release/app-release-unsigned.apk prod/$a-unsigned.apk; done
+          cp "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/lib/apksigner.jar" prod/
+          ls -l prod
       - name: Download link
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete test --yes --cleanup-tag || true
           sleep 5
           gh release create test apk/*.apk --target "$GITHUB_SHA" --prerelease --title "Test build $BUILD_NUMBER" --notes "Sirf test ke liye. Grahak ko na dein."
+          gh release delete prod --yes --cleanup-tag || true
+          sleep 5
+          gh release create prod prod/* --target "$GITHUB_SHA" --prerelease --title "Prod $BUILD_NUMBER (unsigned)" --notes "Bina signature ke, install nahi hoti."
