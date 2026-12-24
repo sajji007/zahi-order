@@ -1,0 +1,7 @@
+Starting: Intent { cmp=pk.zahi.keymaker/.MainActivity }
+Status: ok
+Activity: pk.zahi.keymaker/.MainActivity
+ThisTime: 1578
+TotalTime: 1578
+WaitTime: 1816
+Complete
