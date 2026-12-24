@@ -25,6 +25,10 @@ Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User develo
 - Laagat aur munafa receipt par kabhi na aayein. Munafa mein sirf deliver hue order; advance aur delivery kiraya shamil nahi.
 - Category pehle order ke baad lock; license ke baad naam aur Gmail bhi lock.
 
+## Web page
+- `site/` = order.zahi.pk (home aur privacy policy). Cloudflare **Pages** (Workers nahi, kuch network Workers ke address block karte hain), output folder `site`, build command khali. App ka data ka tareeqa badle to `site/privacy.html` bhi badlein.
+- `*.zahi.pk` Zahi School ka hai, us record ko na chherein; sirf `order` ka alag record.
+
 ## Baqi
-- Google login ka code tayyar (`native/GDrive.java`, `app/www/js/drive.js`, scope sirf drive.appdata). Google Cloud mein Drive API aur Android OAuth client banna baqi: test `pk.zahi.order.test` SHA-1 `28:EC:37:4E:A3:FA:E2:9A:94:15:D3:0D:A1:CC:E7:96:AE:8A:0B:C7`; prod `pk.zahi.order` prod keystore ke SHA-1 ke sath.
-- Prod signing key aur prod build. Play Store version (Google Play Billing) baad mein.
+- Google Cloud project `zahi-order` (sajji007@gmail.com): Drive API aur prod Android client ban chuke, status Testing, test user sajji007@gmail.com. Baqi: order.zahi.pk live karna, Branding page par link dalna, Publish, phir `googleReady: true`.
+- Prod key aur build ban chuki. Play Store version (Google Play Billing) baad mein.
