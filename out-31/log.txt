@@ -1,0 +1,56 @@
+12-24 12:12:44.845   517  2122 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=pk.zahi.keymaker/.MainActivity} from uid 2000
+12-24 12:12:44.938   764   809 D StartingSurfaceDrawer: addSplashScreen pk.zahi.keymaker theme=7f0e0007 task=12 suggestType=3
+12-24 12:12:44.964   517   583 E AppHibernationService: Package pk.zahi.keymaker is not installed for user 0
+12-24 12:12:44.965   517   583 E AppHibernationService: Package pk.zahi.keymaker is not installed for any user
+12-24 12:12:44.995  1460  1460 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pk.zahi.keymaker flg=0x4000010 (has extras) }
+12-24 12:12:45.010  1452  1452 I MediaProvider: Invalidating LocalCallingIdentity cache for package pk.zahi.keymaker. Reason: package android.intent.action.PACKAGE_ADDED
+12-24 12:12:45.012   517   563 I ActivityManager: Start proc 2790:pk.zahi.keymaker/u0a145 for pre-top-activity {pk.zahi.keymaker/pk.zahi.keymaker.MainActivity}
+12-24 12:12:45.506  2790  2790 V GraphicsEnvironment: ANGLE Developer option for 'pk.zahi.keymaker' set to: 'default'
+12-24 12:12:45.566   517  1565 I WindowManager: finishDrawing of relaunch: Window{728dbbe u0 Splash Screen pk.zahi.keymaker} 43ms
+12-24 12:12:45.722   749   749 D MediaPlayerList: Name of package changed: pk.zahi.keymaker
+12-24 12:12:45.777   517   551 D CompanionDeviceManagerService: onPackageModified(packageName = pk.zahi.keymaker)
+12-24 12:12:45.779   749   749 D MediaPlayerList: Name of package changed: pk.zahi.keymaker
+12-24 12:12:46.291  2790  2850 I cr_VariationsUtils: Failed reading seed file "/data/user/0/pk.zahi.keymaker/app_webview/variations_seed_new"
+12-24 12:12:46.291  2790  2850 I cr_VariationsUtils: Failed reading seed file "/data/user/0/pk.zahi.keymaker/app_webview/variations_seed"
+12-24 12:12:46.331   517   563 I ActivityManager: Start proc 2851:com.google.android.webview:webview_service/u0a109 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-24 12:12:46.463   517   563 I ActivityManager: Start proc 2866:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {pk.zahi.keymaker/org.chromium.content.app.SandboxedProcessService0:0}
+12-24 12:12:46.639  2790  2880 W chromium: [WARNING:dns_config_service_android.cc(153)] Failed to read DnsConfig.
+12-24 12:12:47.165  2790  2790 D Capacitor: Starting BridgeActivity
+12-24 12:12:47.479   517   554 W WindowManager: Force clearing orientation change: Window{728dbbe u0 Splash Screen pk.zahi.keymaker}
+12-24 12:12:47.526   517   554 W WindowManager: Force clearing freeze: ActivityRecord{ad71237 u0 pk.zahi.keymaker/.MainActivity t12}
+12-24 12:12:48.019   517  2214 E ActivityManager:  +0% 2790/pk.zahi.keymaker: 0% user + 0% kernel
+12-24 12:12:48.345   517  1040 W InputManager-JNI: Input channel object '27043f3 pk.zahi.keymaker/pk.zahi.keymaker.MainActivity (client)' was disposed without first being removed with the input manager!
+12-24 12:12:48.632  2790  2790 W MessageQueue: 	at com.getcapacitor.Bridge.callPluginMethod(Bridge.java:835)
+12-24 12:12:48.632  2790  2790 W MessageQueue: 	at com.getcapacitor.Bridge$Builder.lambda$create$0(Bridge.java:1619)
+12-24 12:12:48.632  2790  2790 W MessageQueue: 	at com.getcapacitor.Bridge$Builder$$ExternalSyntheticLambda0.intercept(D8$$SyntheticClass:0)
+12-24 12:12:48.632  2790  2790 W MessageQueue: 	at com.getcapacitor.MessageHandler.postMessage(MessageHandler.java:65)
+12-24 12:12:48.632  2790  2790 W MessageQueue: 	at com.getcapacitor.MessageHandler.lambda$new$0(MessageHandler.java:32)
+12-24 12:12:48.632  2790  2790 W MessageQueue: 	at com.getcapacitor.MessageHandler.$r8$lambda$NqeaDFIoN0gw3x9NS3830RcfMfI(Unknown Source:0)
+12-24 12:12:48.632  2790  2790 W MessageQueue: 	at com.getcapacitor.MessageHandler$$ExternalSyntheticLambda0.onPostMessage(D8$$SyntheticClass:0)
+12-24 12:12:48.632  2790  2790 W MessageQueue: 	at org.chromium.support_lib_boundary.util.BoundaryInterfaceReflectionUtil$InvocationHandlerWithDelegateGetter.invoke(BoundaryInterfaceReflectionUtil.java:168)
+12-24 12:12:48.632  2790  2790 W MessageQueue: 	at org.chromium.android_webview.WebMessageListenerHolder.onPostMessage(chromium-TrichromeWebViewGoogle6432.apk-stable-447211487:7)
+12-24 12:12:48.633  2790  2790 W cr_AwContents: 	at org.chromium.android_webview.AwContents.r(chromium-TrichromeWebViewGoogle6432.apk-stable-447211487:2)
+12-24 12:12:48.633  2790  2790 W cr_AwContents: 	at Sa.loadingStateChanged(chromium-TrichromeWebViewGoogle6432.apk-stable-447211487:2)
+12-24 12:12:49.571   517   551 I ActivityTaskManager: Displayed pk.zahi.keymaker/.MainActivity: +4s412ms
+12-24 12:12:49.709   517   555 I WindowManager: Screen frozen for +4s509ms due to Window{728dbbe u0 Splash Screen pk.zahi.keymaker}
+12-24 12:12:50.288   517  1701 W InputManager-JNI: Input channel object '728dbbe Splash Screen pk.zahi.keymaker (client)' was disposed without first being removed with the input manager!
+12-24 12:12:50.971   949   949 D ImsResolver: maybeAddedImsService, packageName: pk.zahi.keymaker
+12-24 12:12:50.992   949   949 D ImsResolver: maybeAddedImsService, packageName: pk.zahi.keymaker
+12-24 12:12:53.395  1023  2838 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pk.zahi.keymaker flg=0x4000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-24 12:12:53.396  1023  3233 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pk.zahi.keymaker flg=0x4000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-24 12:12:53.398  1023  3232 I FontLog : Package pk.zahi.keymaker has no metadata [CONTEXT service_id=132 ]
+12-24 12:12:53.505  2790  3249 D ProfileInstaller: Installing profile for pk.zahi.keymaker
+12-24 12:12:53.538  1023  3162 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package:pk.zahi.keymaker flg=0x5000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-24 12:12:54.157   517   821 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pk.zahi.keymaker flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-24 12:12:54.158   517   562 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pk.zahi.keymaker flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 12:12:54.159   517   562 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pk.zahi.keymaker flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 12:12:54.159   517   562 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pk.zahi.keymaker flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 12:12:54.159   517   562 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pk.zahi.keymaker flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-24 12:12:54.304  1023  1273 I Fitness : OnPackageChangedOperation got intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package:pk.zahi.keymaker flg=0x5000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) } [CONTEXT service_id=17 ]
+12-24 12:13:12.390   517   563 I ActivityManager: Start proc 4679:com.android.chrome/u0a118 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+12-24 12:13:15.263  4962  4962 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 12:13:15.290  4962  4962 I AndroidRuntime: Using default boot image
+12-24 12:13:15.290  4962  4962 I AndroidRuntime: Leaving lock profiling enabled
+12-24 12:13:15.537  4962  4962 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 12:13:16.408  5162  5177 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 12:13:16.784  4962  4962 D AndroidRuntime: Shutting down VM
