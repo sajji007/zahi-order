@@ -138,7 +138,7 @@
     l.forEach((p, i) => {
       const last = i === l.length - 1 && l.length % 2, a = last ? 170 : i % 2 ? 330 : 20, b = 184 + Math.floor(i / 2) * (CH + 20); box(a, b, 290, CH, 20, '#fff');
       if (any) { x.save(); x.beginPath(); x.roundRect(a + 10, b + 10, 270, 202, 14); x.fillStyle = T; x.fill(); x.clip(); const m = ims[i]; if (m) { const k = Math.max(270 / m.width, 202 / m.height); x.drawImage(m, a + 145 - m.width * k / 2, b + 111 - m.height * k / 2, m.width * k, m.height * k); } else fit(p.name.slice(0, 1).toUpperCase(), a + 145, b + 140, BC(90), '#8FB8A7', 200, 'center'); x.restore(); }
-      const y = b + CH - 146; fit(p.name, a + 18, y + 34, F(700, 25), K, 254); fit(p.sub || ' ', a + 18, y + 62, F(400, 20), M, 254); box(a + 14, y + 78, 262, 54, 12, Y); if (p.rate) fit('Rs ' + money(p.rate), a + 145, y + 116, F(800, 32), K, 240, 'center'); else fit('Rate ke liye rabta karein', a + 145, y + 113, F(600, 20), K, 240, 'center');
+      const y = b + CH - 146; fit(p.name, a + 18, y + 34, F(700, 25), K, 254); fit(p.sub || ' ', a + 18, y + 62, F(400, 20), M, 254); if (p.stock) { box(a + 14, b + 14, 150, 34, 17, G); fit('Stock mein hai', a + 89, b + 38, F(600, 19), '#fff', 136, 'center'); } box(a + 14, y + 78, 262, 54, 12, Y); if (p.rate) fit('Rs ' + money(p.rate), a + 145, y + 116, F(800, 32), K, 240, 'center'); else fit('Rate ke liye rabta karein', a + 145, y + 113, F(600, 20), K, 240, 'center');
     });
     fit('Powered by Zahi Tech · 0301-8820444', 320, H - 26, F(500, 21), '#fff', 600, 'center');
     return new Promise((ok) => c.toBlob(ok, 'image/png'));

@@ -11,6 +11,8 @@ Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User develo
 
 - Darzi (`CATS.darzi.naap`): naap `person.naap[]` mein, order par us ki copy `item.naap` (purana order na badle, "dobara order" naya naap leta hai). Naap ke khanay `sets` mein, grahak ke apne `db.saved.naap`.
 - Sunar (`CATS.sunar.sona`): `sona.js` mein sara wazan ratti mein (tola 96, 11.664 gram). `item.g` se `regold()` khud `item.rate` aur sone ki laagat (`au:1`) banata hai, haath se na likhein. Purana sona `order.pays` mein `gold` ke sath, galle mein nahi ginta. Sone ka khata `db.gl` (+ diya, - mila), har karat alag. Rate `db.gold`; purane order apna rate rakhte hain, `order.lock === 'deliver'` par delivery ke din ka lagta hai.
+- Stock (tayyar maal `product.ready`, warning `product.low`) alag hissa hai: jo na rakhe use home par kuch nazar na aaye, order booking waise hi. Khareedi hui cheez ki laagat `costs:[{buy:1,name:'Khareed'}]` ausat rate par. `sell` screen ek counter order banati hai.
+- Purane customer ka naap `autoNaap()` khud lagata hai.
 - `drawParchi` (karigar) aur `drawCatalog` par laagat kabhi nahi; parchi par rate aur customer ka number bhi nahi.
 - Nayi category Key Maker ke `KAAM` mein bhi jorein, warna us ki license request khulti nahi.
 
