@@ -9,6 +9,11 @@ Zahi Key Maker: malik (Zahi Tech) ka app jo license keys banata hai. User develo
 - Nayi category: `app/www/js/data.js`.
 - Products: laagat order mein copy hoti hai (`item.costs`), taake product badalne se purane order na badlein. `order.costs` us order ka extra kharcha hai.
 
+- Darzi (`CATS.darzi.naap`): naap `person.naap[]` mein, order par us ki copy `item.naap` (purana order na badle, "dobara order" naya naap leta hai). Naap ke khanay `sets` mein, grahak ke apne `db.saved.naap`.
+- Sunar (`CATS.sunar.sona`): `sona.js` mein sara wazan ratti mein (tola 96, 11.664 gram). `item.g` se `regold()` khud `item.rate` aur sone ki laagat (`au:1`) banata hai, haath se na likhein. Purana sona `order.pays` mein `gold` ke sath, galle mein nahi ginta. Sone ka khata `db.gl` (+ diya, - mila), har karat alag. Rate `db.gold`; purane order apna rate rakhte hain, `order.lock === 'deliver'` par delivery ke din ka lagta hai.
+- `drawParchi` (karigar) aur `drawCatalog` par laagat kabhi nahi; parchi par rate aur customer ka number bhi nahi.
+- Nayi category Key Maker ke `KAAM` mein bhi jorein, warna us ki license request khulti nahi.
+
 - Karigar `people` mein kind `w` hai; mazdoori laagat mein shamil hai, kharchay mein dobara nahi. Maal "Ban raha" par kam hota hai (`order.used`), "Tayyar" par karigar ka khata. Tayyar maal `product.ready`, `order.ready`. Peechhe jane par sab wapas hota hai.
 - Galla `flow()` se nikalta hai, alag se save nahi hota. PIN laga ho to `SECRET` screens band.
 

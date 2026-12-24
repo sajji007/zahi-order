@@ -3,7 +3,7 @@
   'use strict';
   const { esc, num, money, dmy, iso, ic, UI, uid, kv, DAY } = Z;
   const CFG = window.CONFIG, $app = document.getElementById('app');
-  const PK = { '6m': '6 mahine', '1y': '1 saal', life: 'Lifetime' }, KAAM = { pinjra: 'Pinjra Maker', welding: 'Welding', furniture: 'Furniture', other: 'Doosra kaam' };
+  const PK = { '6m': '6 mahine', '1y': '1 saal', life: 'Lifetime' }, KAAM = { pinjra: 'Pinjra Maker', welding: 'Welding', furniture: 'Furniture', darzi: 'Darzi / Boutique', sunar: 'Sunar', other: 'Doosra kaam' };
   let db = null, mk = '', view = { n: 'list', a: {} }, hist = [], wrong = 0, waitTill = 0;
   const today = () => iso(Date.now());
 

@@ -150,6 +150,7 @@
     cage: '<path d="M5 20V11a7 7 0 0 1 14 0v9z"/><path d="M9 20V6M15 20V6M12 4V2"/>', weld: '<path d="M4 4v16M20 4v16M4 8h16M4 16h16M9 4v16M15 4v16"/>',
     furn: '<path d="M5 11V6h14v5M3 11h18v6H3zM5 17v3M19 17v3"/>', other: '<path d="M14 6l4 4L8 20H4v-4z"/><path d="M12 8l4 4"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', cam: '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',
+    cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8L20 18M8.5 16.2L20 6"/>', ring: '<circle cx="12" cy="15" r="6.5"/><path d="M9 3h6l2 3-5 3.5L7 6z"/>',
     key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',
   };
   const ic = (n, s = 24) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
@@ -179,7 +180,7 @@
     pick: (t, list) => sheet(`<h2>${esc(t)}</h2>${list.length > 8 ? '<input type="text" class="sfil" placeholder="Naam se dhoondein" aria-label="Naam se dhoondein">' : ''}${list.map(([v, l]) => `<button class="btn line" data-v="${esc(v)}">${esc(l)}</button>`).join('')}<button class="btn plain" data-x>Band karein</button>`,
       (e, w, d) => { const b = e.target.closest('[data-v]'); if (b) d(b.dataset.v); }),
     // fields: [{k,l,v,t:'num'|'date'|'tel'|'password'|'check'|'area'|'text', req, list, ph}]
-    form: (t, fields, okText = 'Save karein', sub, del) => sheet(`<h2>${esc(t)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}${fields.map(field).join('')}<div class="two"><button class="btn line" data-x>Band karein</button><button class="btn green" data-ok>${esc(okText)}</button></div>${del ? `<button class="btn plain neg" data-del>${esc(del)}</button>` : ''}`,
+    form: (t, fields, okText = 'Save karein', sub, del, two) => sheet(`<h2>${esc(t)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}${two ? `<div class="two" style="align-items:end">${fields.map(field).join('')}</div>` : fields.map(field).join('')}<div class="two"><button class="btn line" data-x>Band karein</button><button class="btn green" data-ok>${esc(okText)}</button></div>${del ? `<button class="btn plain neg" data-del>${esc(del)}</button>` : ''}`,
       (e, w, d) => {
         if (e.target.closest('[data-del]')) return d({ del: true });
         if (!e.target.closest('[data-ok]')) return;
@@ -197,7 +198,7 @@
     if (f.t === 'check') return `<label class="chk"><input type="checkbox" data-f="${f.k}" ${f.v ? 'checked' : ''}>${esc(f.l)}</label>`;
     const type = f.t === 'date' ? 'date' : f.t === 'tel' ? 'tel' : f.t === 'password' ? 'password' : 'text', id = 'dl' + f.k;
     if (f.t === 'area') return `<label class="fld">${esc(f.l)}<textarea rows="3" data-f="${f.k}" placeholder="${esc(f.ph)}">${esc(f.v)}</textarea></label>`;
-    return `<label class="fld">${esc(f.l)}<input type="${type}" ${f.t === 'num' ? 'inputmode="decimal"' : ''} data-f="${f.k}" value="${esc(f.v)}" placeholder="${esc(f.ph)}" ${f.list ? `list="${id}"` : ''} autocomplete="off"></label>${f.list ? `<datalist id="${id}">${f.list.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}`;
+    return `<label class="fld">${esc(f.l)}<input type="${type}" ${f.t === 'num' || f.t === 'dec' ? 'inputmode="decimal"' : ''} data-f="${f.k}" value="${esc(f.v)}" placeholder="${esc(f.ph)}" ${f.list ? `list="${id}"` : ''} autocomplete="off"></label>${f.list ? `<datalist id="${id}">${f.list.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}`;
   };
 
   window.Z = { DAY, enc, dec, b64u, unb64u, code, dash, uid, genKeys, sign, verify, makeKey, readKey, returnCode, lock, unlock, kv, P, deviceCode, toB64, shareFile, saveAuto, loadAuto, esc, num, money, iso, dmy, digits, intl, waText, copy, readFile, shrink, ic, UI, sha };

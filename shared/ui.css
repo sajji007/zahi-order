@@ -68,3 +68,4 @@ textarea{resize:vertical}
 [dir=rtl] .fld,[dir=rtl] .sub,[dir=rtl] .note{line-height:1.6}
 [dir=rtl] .chip,[dir=rtl] .btn,[dir=rtl] .tag{line-height:1.35}
 .btn.neg{color:var(--r)}
+.naap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px 0 10px}.naap>div{background:#fff;border-radius:10px;padding:6px 8px;box-shadow:inset 0 0 0 1px var(--l);min-width:0}.naap .sub{display:block;font-size:12.5px;line-height:1.2}.naap b{font-size:18px}

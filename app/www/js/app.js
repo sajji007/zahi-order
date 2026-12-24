@@ -6,18 +6,18 @@
   const CFG = window.CONFIG, TRIAL = 14, ST = ['Booked', 'Ban raha', 'Tayyar', 'Deliver'], NEXT = ['Banana shuru karein', 'Tayyar ho gaya', 'Deliver kar diya'];
   const KIND = { c: 'Customer', s: 'Supplier', w: 'Karigar' };
   const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const blank = () => ({ v: 1, shop: null, seq: 100, orders: [], people: [], ledger: [], exp: [], mats: [], products: [], cash: [], galla: null, remind: 3, pin: null, bid: '', trash: [], log: [], drive: null, lang: 'ro', saved: { designs: [], extras: [], costs: [], fields: [] }, trial: 0, lic: '', released: [], seen: 0, shared: 0 });
+  const blank = () => ({ v: 1, shop: null, seq: 100, orders: [], people: [], ledger: [], exp: [], mats: [], products: [], cash: [], galla: null, remind: 3, pin: null, bid: '', trash: [], log: [], drive: null, lang: 'ro', saved: { designs: [], extras: [], costs: [], fields: [] }, trial: 0, lic: '', released: [], seen: 0, shared: 0, gold: null, gl: [] });
   const $app = document.getElementById('app');
   let unlocked = false, away = 0;
-  const SECRET = new Set(['report', 'khata', 'people', 'person', 'workers', 'galla', 'exp', 'products', 'pform', 'stock', 'settings', 'saved', 'backup', 'catalog', 'trash']);
-  const SACT = new Set(['dena', 'exp', 'newprod', 'editprod', 'giveback', 'delorder', 'edpay1', 'orddates']);
+  const SECRET = new Set(['report', 'khata', 'people', 'person', 'workers', 'galla', 'exp', 'products', 'pform', 'stock', 'settings', 'saved', 'backup', 'catalog', 'trash', 'sona']);
+  const SACT = new Set(['dena', 'exp', 'newprod', 'editprod', 'giveback', 'delorder', 'edpay1', 'orddates', 'gold2w', 'oldgold', 'editgold']);
   let db, dev, L = { st: 'demo', left: TRIAL }, view = { n: 'home', a: {} }, hist = [], draft = null, more = {}, urls = [];
 
   // ---------- data ----------
   // Purane "save kiye design" ab products hain
   const migrate = () => {
     db.saved.designs.forEach((d) => { const { id, qty: q, costs: c, ...it } = d.item; db.products.push({ id: uid(), name: d.name, item: { ...it, name: it.name || d.name }, costs: d.costs || [], photos: [] }); });
-    db.saved.designs = [];
+    db.saved.designs = []; db.saved.naap = db.saved.naap || [];
   };
   const load = async () => {
     db = await kv.get('db');
@@ -34,6 +34,7 @@
   const now = () => Math.max(Date.now(), db.seen); // ghari peeche karne se demo na barhe
   const today = () => iso(Date.now());
   const cat = () => CATS[db.shop.cat];
+  const isGold = () => !!cat().sona, isNaap = () => !!cat().naap;
   const catName = () => (db.shop.cat === 'other' ? U(db.shop.catName) : cat().name);
   const gOn = () => Z.P('GDrive');
   const pubKey = () => CFG.PUBLIC_KEY || (CFG.TEST ? db.testKey || '' : '');
@@ -108,7 +109,7 @@
   // galla: jo raqam asal mein aayi ya gayi. id ke shuru mein likhne ka waqt hota hai
   const flow = () => {
     const l = [], who = (id) => (person(id) || {}).name || '';
-    db.orders.forEach((o) => o.pays.forEach((p) => l.push({ id: p.id, date: p.date, a: p.amount, to: `data-order="${o.id}"`, t: U(who(o.person)) + ' · Order ' + o.no })));
+    db.orders.forEach((o) => o.pays.filter((p) => !p.gold).forEach((p) => l.push({ id: p.id, date: p.date, a: p.amount, to: `data-order="${o.id}"`, t: U(who(o.person)) + ' · Order ' + o.no })));
     db.ledger.forEach((x) => { const p = person(x.person); if (!p) return; if (x.old) return; if (x.amount < 0) l.push({ id: x.id, date: x.date, a: p.kind === 'c' ? -x.amount : x.amount, to: `data-person="${p.id}"`, t: U(p.name) + (x.note ? ' · ' + x.note : '') }); else if (x.cash) l.push({ id: x.id, date: x.date, a: -x.amount, to: `data-person="${p.id}"`, t: U(p.name) + ' · raqam wapas' }); });
     db.exp.filter((e) => e.kind === 'k').forEach((e) => l.push({ id: e.id, date: e.date, a: -e.amount, to: `data-act="edexp" data-v="${e.id}"`, t: e.name }));
     db.cash.forEach((c) => l.push({ id: c.id, date: c.date, a: c.amount, t: c.note, to: `data-act="edcash" data-v="${c.id}"` }));
@@ -134,7 +135,33 @@
     if (mobile) p.mobile = mobile; delete p.gone; return p;
   };
   const sizeTxt = (i) => { const s = [i.l, i.w, i.h].filter((v) => String(v || '').trim()); return s.length ? s.join(' x ') + ' ' + i.u : ''; };
-  const itemSub = (i) => [sizeTxt(i), ...Object.entries(i.f || {}).filter(([, v]) => v).map(([k, v]) => k + ': ' + v), ...(i.acc || [])].filter(Boolean).join(', ');
+  // ---------- sunar: zewar ki qeemat aur sone ki laagat khud banti hai ----------
+  const regold = (d) => d.items.forEach((i) => {
+    if (!i.g) return; const x = Sona.price(i.g); i.rate = String(x.total);
+    const c = x.net && num(i.g.rate) ? [{ au: 1, name: i.g.k === 'ch' ? 'Chandi' : 'Sona ' + Sona.kn(i.g.k), qty: +(x.net / 96).toFixed(6), rate: num(i.g.rate) }] : [];
+    if (d.prod) d.costs = [...c, ...d.costs.filter((y) => !y.au)]; else i.costs = [...c, ...(i.costs || []).filter((y) => !y.au)];
+  });
+  const goldRows = (g) => { const x = Sona.price(g); return [[`${x.net < x.all ? 'Saaf wazan' : 'Wazan'} ${Sona.wtg(x.net)}`, x.gold], ...(x.pol ? [['Polish ' + Sona.r2(x.pol) + ' ratti', x.polA]] : []), ...(num(g.mk) ? [['Mazdoori', num(g.mk)]] : []), ...(num(g.nag) ? [['Nag', num(g.nag)]] : [])]; };
+  const goldSub = (i) => { const g = i.g, x = Sona.price(g); return [Sona.kn(g.k), 'Wazan ' + Sona.wtg(x.all), num(g.nw) ? 'Nag ' + num(g.nw) + ' ratti' : '', num(g.pc) > 1 ? num(g.pc) + ' adad' : ''].filter(Boolean).join(', '); };
+  const goldBox = (g) => goldRows(g).map(([t, a]) => `<div style="display:flex;justify-content:space-between;gap:10px"><span>${t}</span><b>${money(a)}</b></div>`).join('') + `<div style="display:flex;justify-content:space-between;font-size:18px"><b>Qeemat</b><b>Rs ${money(Sona.price(g).total)}</b></div>`;
+  const goldBal = (id) => { const m = {}; db.gl.filter((x) => x.person === id).forEach((x) => { m[x.k] = Sona.r2((m[x.k] || 0) + x.w); }); return Object.entries(m).filter(([, w]) => Math.abs(w) >= 0.01); };
+  const cq = (c) => (c.au ? Sona.wt(c.qty * 96) : num(c.qty));
+  // ---------- darzi: naap ----------
+  const naapRows = (v) => Object.entries(v || {}).filter(([, x]) => x);
+  const naapTxt = (x) => x.n + ': ' + naapRows(x.v).slice(0, 3).map(([k, v]) => k + ' ' + v).join(', ');
+  const naapGrid = (x) => `<div class="naap">${naapRows(x.v).map(([k, v]) => `<div><span class="sub">${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>${x.note ? `<div class="sub">${esc(U(x.note))}</div>` : ''}`;
+  const naapForm = async (was) => {
+    const S = cat().sets; let set = was && was.set;
+    if (!set) { set = await UI.pick('Kis cheez ka naap?', Object.entries(S).map(([k, x]) => [k, x[0]])); if (!set) return null; }
+    const ks = [...new Set([...S[set][1], ...db.saved.naap, ...Object.keys((was && was.v) || {})])];
+    const r = await UI.form(was ? 'Naap badlein' : 'Naya naap: ' + S[set][0], [{ k: 'n', l: 'Kis ka naap', v: was ? was.n : 'Khud', req: 1 }, { k: 'note', l: 'Note', v: was && was.note, ph: 'Jaise: dheela rakhna hai' }, ...ks.map((k, i) => ({ k: 'm' + i, l: k, v: was && was.v[k], t: 'dec' })), { k: 'x', l: '+ Apna khana (naam)' }, { k: 'xv', l: 'Us ka naap', t: 'dec' }], 'Save karein', 'Inch mein likhein. Jo zaroori na ho khali chhor dein.', was && was.del, true);
+    if (!r || r.del) return r; const v = {}; ks.forEach((k, i) => { if (r['m' + i]) v[k] = r['m' + i]; });
+    if (r.x) { if (!ks.includes(r.x)) db.saved.naap.push(r.x); if (r.xv) v[r.x] = r.xv; }
+    if (!naapRows(v).length) { UI.toast('Kam az kam ek naap likhein', true); return null; }
+    return { id: was ? was.id : uid(), set, n: r.n, v, note: r.note, at: today() };
+  };
+  const known = (d) => { const k = Z.intl(d.mobile), n = d.name.trim().toLowerCase(); return n && db.people.find((q) => q.kind === 'c' && q.name.toLowerCase() === n && (!k || !q.mobile || Z.intl(q.mobile) === k)); };
+  const itemSub = (i) => [i.g ? goldSub(i) : '', i.naap ? 'Naap: ' + (i.naap.n === 'Khud' ? 'Khud' : U(i.naap.n)) : '', sizeTxt(i), ...Object.entries(i.f || {}).filter(([, v]) => v).map(([k, v]) => k + ': ' + v), ...(i.acc || [])].filter(Boolean).join(', ');
 
   // ---------- screens ----------
   const go = (n, a = {}, replace) => { if (!replace) hist.push([view, window.scrollY]); view = { n, a }; render(); window.scrollTo(0, 0); };
@@ -152,21 +179,26 @@
   const inp = (l, path, v, x = '') => `<label class="fld">${esc(l)}<input type="${/type=/.test(x) ? '' : 'text'}" data-b="${path}" value="${esc(v)}" ${x} autocomplete="off"></label>`.replace('type="" ', '');
   const NUM = 'inputmode="decimal"';
 
+  const goldFields = (i, n) => { const g = i.g, p = `items.${n}.g.`; return `<div class="chips">${Sona.K.map(([k, l]) => `<button class="chip" data-act="karat" data-n="${n}" data-v="${k}" aria-pressed="${g.k === k}">${l}</button>`).join('')}</div>
+        <div class="three" style="align-items:end">${inp('Tola', p + 't', g.t, NUM)}${inp('Masha', p + 'm', g.m, NUM)}${inp('Ratti', p + 'r', g.r, NUM)}</div>
+        <div class="two" style="align-items:end">${inp('Ya gram mein', p + 'gr', g.gr, NUM)}${inp('Rate fi tola (' + Sona.kn(g.k) + ')', p + 'rate', g.rate, NUM)}${inp('Polish (ratti fi tola)', p + 'pol', g.pol, NUM)}${inp('Mazdoori', p + 'mk', g.mk, NUM)}${inp('Nag ki qeemat', p + 'nag', g.nag, NUM)}${inp('Nag ka wazan (ratti)', p + 'nw', g.nw, NUM)}${inp('Kitne adad', p + 'pc', g.pc, NUM)}</div>
+        <div id="gp${n}" style="background:var(--t);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:5px;font-size:15px">${goldBox(g)}</div>`; };
   const itemCard = (d, i, n) => {
     const C = cat(), fl = [...C.fields, ...db.saved.fields];
     return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>${d.items.length > 1 ? 'Cheez ' + (n + 1) : d.prod ? 'Product' : 'Kya banana hai?'}</h2>${d.items.length > 1 ? `<button class="ib neg" data-act="rmitem" data-v="${n}" aria-label="Cheez hatayein">${ic('x')}</button>` : ''}</div>
         ${!d.prod && db.products.length ? `<button class="btn blue sm" data-act="useprod" data-v="${n}">Mere products se chunein</button>${i.name ? '' : '<div class="sub" style="text-align:center">ya custom order neeche likhein</div>'}` : ''}
         ${C.items.length ? `<div class="chips">${C.items.map((x) => `<button class="chip" data-act="iname" data-n="${n}" data-v="${esc(x)}" aria-pressed="${i.name === x}">${esc(x)}</button>`).join('')}</div>` : ''}
         ${inp('Naam', `items.${n}.name`, i.name, 'placeholder="Upar se chunein ya khud likhein"')}
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 82px;gap:7px;align-items:end">${inp('Lambai', `items.${n}.l`, i.l, NUM)}${inp('Chaurai', `items.${n}.w`, i.w, NUM)}${inp('Oonchai', `items.${n}.h`, i.h, NUM)}<label class="fld">Naap<select data-b="items.${n}.u" style="padding:8px 6px">${['ft', 'inch', 'cm'].map((u) => `<option ${u === i.u ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>
-        ${d.prod ? '' : `<div class="two">${inp('Tadaad', 'items.' + n + '.qty', i.qty, NUM)}${inp('Rate (1 ka)', 'items.' + n + '.rate', i.rate, NUM)}</div>`}
+        ${i.g ? goldFields(i, n) : C.naap ? '' : `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 82px;gap:7px;align-items:end">${inp('Lambai', `items.${n}.l`, i.l, NUM)}${inp('Chaurai', `items.${n}.w`, i.w, NUM)}${inp('Oonchai', `items.${n}.h`, i.h, NUM)}<label class="fld">Naap<select data-b="items.${n}.u" style="padding:8px 6px">${['ft', 'inch', 'cm'].map((u) => `<option ${u === i.u ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>`}
+        ${C.naap && !d.prod ? `<div style="background:var(--t);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px">${i.naap ? `<b>Naap: ${esc(U(i.naap.n))}</b>${naapGrid(i.naap)}` : ''}<button class="btn ${i.naap ? 'line' : 'blue'} sm" data-act="naap" data-v="${n}">${i.naap ? 'Naap badlein' : 'Naap likhein ya chunein'}</button></div>` : ''}
+        ${d.prod || i.g ? '' : `<div class="two">${inp('Tadaad', 'items.' + n + '.qty', i.qty, NUM)}${inp('Rate (1 ka)', 'items.' + n + '.rate', i.rate, NUM)}</div>`}
         <button class="btn tint sm" data-act="more" data-v="${i.id}" aria-expanded="${!!more[i.id]}">${more[i.id] ? 'Tafseel band karein' : 'Mazeed tafseel'}</button>
         ${more[i.id] ? `<div class="two">${fl.map((k, m) => `${inp(k, `items.${n}.f.${k}`, i.f[k], C.opts[k] ? `list="o${n}-${m}"` : '')}${C.opts[k] ? `<datalist id="o${n}-${m}">${C.opts[k].map((v) => `<option value="${esc(v)}">`).join('')}</datalist>` : ''}`).join('').replace(/<\/label><datalist/g, '<datalist').replace(/<\/datalist>/g, '</datalist></label>')}</div>
           ${C.acc.length ? `<div class="sub">Sath ka saman</div><div class="chips">${C.acc.map((x) => `<button class="chip" data-act="acc" data-n="${n}" data-v="${esc(x)}" aria-pressed="${i.acc.includes(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
           <div class="two"><button class="btn line sm" data-act="addfield">+ Apna khana</button>${d.prod ? '' : `<button class="btn line sm" data-act="saveprod" data-v="${n}">Product bana lein</button>`}</div>` : ''}</section>`;
   };
   const lines = (k, a, f) => a.map((x, n) => `<div class="row"><span>${f(x)}</span><span style="display:flex;align-items:center"><span class="amt">${money(k === 'costs' ? num(x.qty) * num(x.rate) : x.amount)}</span><button class="ib neg" data-act="rmline" data-k="${k}" data-v="${n}" aria-label="Hatayein">${ic('x', 20)}</button></span></div>`).join('');
-  const costLine = (c) => `<b>${esc(c.name)}</b><span class="sub" style="display:block">${num(c.qty)} x ${money(num(c.rate))}</span>`;
+  const costLine = (c) => `<b>${esc(c.name)}</b><span class="sub" style="display:block">${cq(c)} x ${money(num(c.rate))}</span>`;
 
   const V = {
     reg1: () => `<main style="justify-content:center;min-height:100vh;background:var(--g);color:#fff;gap:18px">
@@ -194,12 +226,13 @@
         <button class="ib" style="background:var(--gd)" data-go="settings" aria-label="Settings">${ic('gear')}</button></div>
         ${L.st === 'paid' ? '' : `<button class="btn yellow sm" style="margin-top:12px;justify-content:space-between" data-go="license"><span>${L.st === 'demo' ? 'Demo: ' + L.left + ' din baqi' : 'License ki muddat khatam'}</span><u>License lagayein</u></button>`}</header>
       <main>${soon.length ? `<section style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 3px ${left(soon[0]) <= 0 ? 'var(--r)' : 'var(--y)'}"><div style="padding:11px 14px;font-weight:700;font-size:17px;background:${left(soon[0]) <= 0 ? 'var(--r);color:#fff' : 'var(--y)'}">${soon.length} order ki delivery qareeb</div><div style="padding:2px 14px">${soon.slice(0, 5).map((o) => `<button class="row" data-order="${o.id}"><span><b>${esc(U(person(o.person).name))}</b><span class="sub" style="display:block">No ${o.no} · ${esc(o.items[0].name)} · ${ST[o.st]}</span></span>${badge(o)}</button>`).join('')}${soon.length > 5 ? `<div class="sub" style="padding:10px 0">Aur ${soon.length - 5} order</div>` : ''}</div></section>` : ''}${old ? '<button class="warn" data-go="backup">3 din se backup bahar nahi bheja. Abhi backup karein.</button>' : ''}
+      ${isGold() ? (() => { const g = db.gold, f = g && g.at === today(); return `<button class="card" style="border:0;text-align:start;gap:2px;${f ? '' : 'background:var(--y)'}" data-act="setrate"><span class="sub" ${f ? '' : 'style="color:var(--k)"'}>${f ? 'Aaj ka rate fi tola' : g ? 'Rate purana hai (' + dmy(g.at) + '). Aaj ka likhein' : 'Pehle aaj ka sone ka rate likhein'}</span>${g ? `<b style="font-size:16px">24K ${money(g.r24)} · 22K ${money(Sona.rate(g, '22'))} · 21K ${money(Sona.rate(g, '21'))}</b>` : '<b>Rate likhein</b>'}</button>`; })() : ''}
       <button class="btn blue" style="min-height:58px;font-size:20px" data-act="new">${ic('plus')} Naya order</button>
       <div class="two"><button class="card" style="border:0;text-align:start;gap:0" data-root="khata"><span class="sub">Lena hai</span><span class="pos" style="font:700 31px/1.1 'Barlow Condensed',sans-serif">${hide() ? '••••' : 'Rs ' + money(sum(b.lena, (x) => x[1]))}</span></button>
       <button class="card" style="border:0;text-align:start;gap:0" data-act="dena"><span class="sub">Dena hai</span><span class="neg" style="font:700 31px/1.1 'Barlow Condensed',sans-serif">${hide() ? '••••' : 'Rs ' + money(sum(b.dena, (x) => x[1]))}</span></button></div>
       <h2>Order kahan tak pohanche</h2><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px">${ST.map((s, i) => `<button class="s${i}" style="border:0;border-radius:14px;padding:9px 2px 10px" data-act="stage" data-v="${s}"><span style="font:700 33px/1 'Barlow Condensed',sans-serif;display:block">${c[i]}</span><span style="font-size:13px;font-weight:600">${s}</span></button>`).join('')}</div>
       ${low.length ? `<button class="card" style="border:0;text-align:start" data-go="stock"><b class="neg">Maal kam hai</b><span class="sub">${low.map((m) => esc(m.name) + ' (' + m.qty + ' ' + esc(m.unit) + ')').join(', ')}</span></button>` : ''}
-      <div class="three"><button class="btn line sm" data-act="exp" data-v="k">Kharcha</button><button class="btn line sm" data-act="exp" data-v="n">Nuqsan</button><button class="btn line sm" data-go="stock">Maal</button><button class="btn line sm" data-go="galla">Galla</button><button class="btn line sm" data-go="workers">Karigar</button><button class="btn line sm" data-go="catalog">Rate list</button></div><button class="btn line sm" data-go="people">Customer aur supplier</button>${db.pin && unlocked ? '<button class="btn plain sm" data-act="relock">Hisaab dobara lock karein</button>' : ''}</main>${nav('home')}`;
+      <div class="three"><button class="btn line sm" data-act="exp" data-v="k">Kharcha</button><button class="btn line sm" data-act="exp" data-v="n">Nuqsan</button><button class="btn line sm" data-go="stock">Maal</button><button class="btn line sm" data-go="galla">Galla</button><button class="btn line sm" data-go="workers">Karigar</button><button class="btn line sm" data-go="catalog">Catalog</button></div>${isGold() ? '<button class="btn line sm" data-go="sona">Sone ka khata</button>' : ''}<button class="btn line sm" data-go="people">Customer aur supplier</button>${db.pin && unlocked ? '<button class="btn plain sm" data-act="relock">Hisaab dobara lock karein</button>' : ''}</main>${nav('home')}`;
     },
 
     orders: () => {
@@ -218,13 +251,14 @@
     form: () => {
       const d = draft;
       const it = d.items.map((i, n) => itemCard(d, i, n)).join('');
-      const auto = d.items.map((i, n) => (i.costs && i.costs.length ? `<div class="row"><span><b>${esc(i.name)}</b> <span class="sub">product se</span><span class="sub" style="display:block">${num(i.qty)} x ${money(lines$(i.costs))}</span></span><span style="display:flex;align-items:center"><span class="amt">${money(lines$(i.costs) * num(i.qty))}</span><button class="ib neg" data-act="rmauto" data-v="${n}" aria-label="Product ki laagat hatayein">${ic('x', 20)}</button></span></div>` : '')).join('');
+      const auto = d.items.map((i, n) => (i.costs && i.costs.length ? `<div class="row"><span><b>${esc(i.name)}</b> <span class="sub">${i.g ? 'sona aur laagat' : 'product se'}</span><span class="sub" style="display:block">${num(i.qty)} x ${money(lines$(i.costs))}</span></span><span style="display:flex;align-items:center"><span class="amt">${money(lines$(i.costs) * num(i.qty))}</span><button class="ib neg" ${i.g ? 'style="display:none"' : ''} data-act="rmauto" data-v="${n}" aria-label="Product ki laagat hatayein">${ic('x', 20)}</button></span></div>` : '')).join('');
       return `${top(d.id ? (d.quote ? 'Quotation ' : 'Order ') + d.no : 'Naya order')}<main>
         <section class="card">${alive('c').some((p) => p.name !== 'Counter') ? '<button class="btn blue sm" data-act="pickcust">Customer list se chunein</button>' : ''}<div class="two">${inp('Customer ka naam', 'name', d.name, 'list="ppl"')}${inp('Mobile', 'mobile', d.mobile, 'type="tel"')}</div>${d.id ? '' : `<label class="chk"><input type="checkbox" data-b="fixed" ${d.fixed ? 'checked' : ''}>Permanent customer banayein</label>`}<datalist id="ppl">${alive('c').map((p) => `<option value="${esc(p.name)}">`).join('')}</datalist></section>
         ${it}<button class="btn line" data-act="additem">+ Aik aur cheez</button>
         <section class="card" style="gap:4px"><h2>Mazeed raqam ya baat</h2>${lines('extras', d.extras, (e) => `<b>${esc(e.name)}</b>`)}<button class="btn tint sm" style="margin-top:8px" data-act="addextra">+ Cheez add karein</button></section>
         ${hide() ? '' : `<section class="card" style="gap:4px"><h2>Laagat <span class="sub">(sirf aap ko dikhegi)</span></h2><div id="auto">${auto}</div>${lines('costs', d.costs, costLine)}<button class="btn tint sm" style="margin-top:8px" data-act="addcost">${auto ? '+ Extra kharcha add karein' : '+ Kharcha add karein'}</button></section>`}
         <section class="card"><div class="two">${inp('Delivery kiraya', 'kiraya', d.kiraya, NUM)}${inp('Riayat (discount)', 'discount', d.discount, NUM)}${d.id && !d.quote ? '' : inp('Advance mila', 'adv', d.adv, NUM)}${inp('Delivery tareekh', 'date', d.date, 'type="date"')}${inp('Karigar', 'worker', d.worker, 'list="wks"')}</div><datalist id="wks">${alive('w').map((p) => `<option value="${esc(p.name)}">`).join('')}</datalist>
+          ${isGold() ? `<label class="fld">Sone ka rate<select data-b="lock"><option value="book" ${d.lock !== 'deliver' ? 'selected' : ''}>Booking wala rate pakka</option><option value="deliver" ${d.lock === 'deliver' ? 'selected' : ''}>Delivery ke din ka rate</option></select></label>` : ''}
           <label class="chk"><input type="checkbox" data-b="urgent" ${d.urgent ? 'checked' : ''}>Zaroori order</label>
           <label class="fld">Note<textarea rows="2" data-b="note">${esc(d.note)}</textarea></label>
           <div class="two"><button class="btn line sm" data-act="photo">${ic('cam')} Tasveer</button><button class="btn line sm" data-act="voice">${ic('mic')} <span id="vlabel">${rec ? 'Rokein' : 'Awaaz'}</span></button></div>
@@ -238,22 +272,22 @@
       return `${top((o.quote ? 'Quotation ' : 'Order ') + o.no, `<button class="ib" data-act="edit" aria-label="Badlein">${ic('other')}</button>`)}<main>
         <section class="card"><div style="display:flex;justify-content:space-between;gap:10px"><div><b style="font-size:20px;font-weight:700">${esc(U(p.name))}</b><div class="sub">${esc(p.mobile)}</div></div><span style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">${tag(o)}${badge(o)}</span></div>
         ${o.quote ? '<button class="btn green" data-act="confirmquote">Customer maan gaya, order banayein</button>' : !o.cancel && o.st < 3 ? `<button class="btn green" data-act="next" data-v="${o.id}">${NEXT[o.st]}</button>` : ''}
-        <button class="btn yellow" data-act="receipt">${o.quote ? 'Quotation' : 'Receipt'} WhatsApp par bhejein</button></section>
-        <div class="list">${o.items.map((i) => `<div class="row"><span><b>${esc(i.name)}</b><span class="sub" style="display:block">${num(i.qty)} x ${money(num(i.rate))}${itemSub(i) ? '<br>' + esc(itemSub(i)) : ''}</span></span><span class="amt">${money(num(i.qty) * num(i.rate))}</span></div>`).join('')}
+        <button class="btn yellow" data-act="receipt">${o.quote ? 'Quotation' : 'Receipt'} WhatsApp par bhejein</button>${!o.quote && !o.cancel && o.st === 2 ? '<button class="btn blue sm" data-act="readymsg">Customer ko batayein: tayyar hai</button>' : ''}${!o.quote && !o.cancel && o.st < 2 ? '<button class="btn line sm" data-act="parchi">Karigar ko parchi bhejein (bina rate)</button>' : ''}</section>
+        <div class="list">${o.items.map((i) => `<div class="row"><span><b>${esc(i.name)}</b><span class="sub" style="display:block">${i.g && num(i.qty) === 1 ? goldRows(i.g).map(([t, a]) => t + ': ' + money(a)).join('<br>') : num(i.qty) + ' x ' + money(num(i.rate))}${itemSub(i) ? '<br>' + esc(itemSub(i)) : ''}</span></span><span class="amt">${money(num(i.qty) * num(i.rate))}</span></div>${i.naap ? naapGrid(i.naap) : ''}`).join('')}
         ${o.extras.map((e) => `<div class="row"><b>${esc(e.name)}</b><span class="amt">${e.amount ? money(e.amount) : ''}</span></div>`).join('')}${num(o.kiraya) ? `<div class="row"><b>Delivery kiraya</b><span class="amt">${money(num(o.kiraya))}</span></div>` : ''}${num(o.discount) ? `<div class="row"><b>Riayat</b><span class="amt">-${money(num(o.discount))}</span></div>` : ''}
         <div class="row"><b>Total</b><span class="amt">${money(t)}</span></div></div>
         ${o.quote ? '' : `<section class="card"><div style="display:flex;justify-content:space-between;align-items:end"><span class="sub">Baqaya</span><span class="big ${due(o) > 0 ? 'neg' : 'pos'}">Rs ${money(due(o))}</span></div>
         ${o.pays.map((x) => `${RowEd('edpay1', x.id)}<span>${esc(x.note || 'Wasooli')} <span class="sub">${dmy(x.date)}</span></span><span style="display:flex;align-items:center;gap:10px"><span class="amt">${money(x.amount)}</span>${PEN()}</span></button>`).join('')}
-        <div class="two"><button class="btn blue sm" data-act="pay">Wasooli likhein</button><button class="btn line sm" data-act="remind">Yaad dehani</button></div></section>`}
+        <div class="two"><button class="btn blue sm" data-act="pay">Wasooli likhein</button><button class="btn line sm" data-act="remind">Yaad dehani</button></div>${isGold() ? `<button class="btn line sm" data-act="oldgold">Purana sona mila</button><div class="sub">Sone ka rate: ${o.lock === 'deliver' ? 'delivery ke din ka' : 'booking wala pakka'}</div>` : ''}</section>`}
         ${hide() ? '' : `<section class="card" style="gap:4px"><h2>Laagat aur munafa <span class="sub">(sirf aap ko)</span></h2>${o.items.filter((i) => lines$(i.costs)).map((i) => `<div class="row"><span>${esc(i.name)} <span class="sub">${num(i.qty)} x ${money(lines$(i.costs))}</span></span><span class="amt">${money(lines$(i.costs) * num(i.qty))}</span></div>`).join('')}${o.costs.map((c) => `<div class="row"><span>${esc(c.name)} <span class="sub">${num(c.qty)} x ${money(num(c.rate))}</span></span><span class="amt">${money(num(c.qty) * num(c.rate))}</span></div>`).join('')}
         <div class="row"><b>Is order ka munafa</b><span class="amt ${pf < 0 ? 'neg' : 'pos'}">${cost(o) ? money(pf) : 'Laagat likhein'}</span></div></section>`}
-        <section class="card" style="gap:6px"><div class="sub">Book: ${dmy(o.made)}${o.date ? ' · Delivery: ' + dmy(o.date) : ''}${o.delivered ? ' · Deliver hua: ' + dmy(o.delivered) : ''}</div>${o.worker ? `<div>Karigar: <b>${esc(U(o.worker))}</b></div>` : ''}${o.note ? `<div style="white-space:pre-line">${esc(U(o.note))}</div>` : ''}${media(o)}</section>
-        <div class="two">${!o.quote && !o.cancel && o.st > 0 && !o.counter ? '<button class="btn line sm" data-act="prev">Aik qadam wapas</button>' : ''}${o.quote || o.cancel ? '' : '<button class="btn line sm" data-act="cancel">Order cancel</button>'}</div><div class="two"><button class="btn line sm" data-act="edit">Order badlein</button><button class="btn line sm neg" data-act="delorder">Order delete</button></div>${o.quote ? '' : '<button class="btn plain sm" data-act="orddates">Tareekhein badlein</button>'}</main>`;
+        <section class="card" style="gap:6px"><div class="sub">Book: ${dmy(o.made)}${o.date ? ' · Delivery: ' + dmy(o.date) : ''}${o.delivered ? ' · Deliver hua: ' + dmy(o.delivered) : ''}</div>${o.worker ? `<div>Karigar: <b>${esc(U(o.worker))}</b></div>${isGold() ? '<button class="btn tint sm" data-act="gold2w">Is karigar ka sona likhein</button>' : ''}` : ''}${o.note ? `<div style="white-space:pre-line">${esc(U(o.note))}</div>` : ''}${media(o)}</section>
+        <div class="two">${!o.quote && !o.cancel && o.st > 0 && !o.counter ? '<button class="btn line sm" data-act="prev">Aik qadam wapas</button>' : ''}${o.quote || o.cancel ? '' : '<button class="btn line sm" data-act="cancel">Order cancel</button>'}</div><div class="two"><button class="btn line sm" data-act="edit">Order badlein</button><button class="btn line sm neg" data-act="delorder">Order delete</button></div>${o.quote ? '' : '<button class="btn plain sm" data-act="orddates">Tareekhein badlein</button>'}<button class="btn plain sm" data-act="again">Aisa hi dobara order</button></main>`;
     },
 
     products: () => {
       const q = (view.a.q || '').toLowerCase(), l = db.products.filter((p) => !q || (p.name + ' ' + p.item.name).toLowerCase().includes(q)).sort((x, y) => x.name.localeCompare(y.name));
-      const res = l.map((p) => { const c = lines$(p.costs), m = num(p.item.rate) - c; return `<section class="card" style="gap:10px"><button style="border:0;background:none;padding:0;text-align:start;display:flex;gap:12px;width:100%" data-act="editprod" data-v="${p.id}">${p.photos[0] ? `<img data-img="${p.photos[0]}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px;background:var(--l);flex:none">` : ''}<span style="flex:1;min-width:0"><b style="font-size:18px;font-weight:700">${esc(p.name)}</b><span class="sub" style="display:block">${esc([sizeTxt(p.item), p.item.f.Rang].filter(Boolean).join(' · '))}</span></span><span class="amt" style="font-size:18px">${money(num(p.item.rate))}</span></button>
+      const res = l.map((p) => { const c = lines$(p.costs), m = num(p.item.rate) - c; return `<section class="card" style="gap:10px"><button style="border:0;background:none;padding:0;text-align:start;display:flex;gap:12px;width:100%" data-act="editprod" data-v="${p.id}">${p.photos[0] ? `<img data-img="${p.photos[0]}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px;background:var(--l);flex:none">` : ''}<span style="flex:1;min-width:0"><b style="font-size:18px;font-weight:700">${esc(p.name)}</b><span class="sub" style="display:block">${esc([p.item.g ? goldSub(p.item) : '', sizeTxt(p.item), p.item.f.Rang].filter(Boolean).join(' · '))}</span></span><span class="amt" style="font-size:18px">${money(num(p.item.rate))}</span></button>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:15px">${num(p.ready) ? `<b>Tayyar rakhe: ${p.ready}</b><br>` : ''}${c ? `Laagat ${money(c)} · <b class="${m < 0 ? 'neg' : 'pos'}">Munafa ${money(m)}</b>` : '<span class="neg">Laagat nahi likhi</span>'}</span></div><div class="three"><button class="btn tint sm" data-act="orderprod" data-v="${p.id}">Order</button><button class="btn tint sm" data-act="made" data-v="${p.id}">Bana rakha</button><button class="btn tint sm" data-act="counter" data-v="${p.id}">Counter sale</button></div></section>`; }).join('');
       return { html: `${top('Products', `<button class="ib" data-act="newprod" aria-label="Naya product">${ic('plus')}</button>`)}<main><button class="btn blue" data-act="newprod">+ Naya product</button>${db.products.length > 5 ? `<input type="text" id="q" value="${esc(view.a.q || '')}" placeholder="Product dhoondein" aria-label="Dhoondein">` : ''}<div id="res" style="display:flex;flex-direction:column;gap:12px">`, res: res || none(q ? 'Is naam ka product nahi' : 'Jo cheez baar baar banti hai, us ka product bana lein. Laagat ek dafa likhein, phir har order mein khud aaye gi.'), end: `</div></main>${nav('products')}` };
     },
@@ -261,7 +295,7 @@
         <section class="card">${inp('Product ka naam (aap ki pehchaan ke liye)', 'name', d.name, 'placeholder="Jaise: Murghi pinjra 4 khanay"')}<button class="btn line sm" data-act="photo">${ic('cam')} Tasveer</button>${media(d, true)}</section>
         ${itemCard(d, d.items[0], 0)}
         <section class="card" style="gap:4px"><h2>1 product ki laagat</h2>${lines('costs', d.costs, costLine)}<button class="btn tint sm" style="margin-top:8px" data-act="addcost">+ Kharcha add karein</button></section>
-        <section class="card">${inp('Bechne ka rate (1 ka)', 'items.0.rate', d.items[0].rate, NUM)}<button class="btn line sm" data-act="percent">Munafa % se rate nikalein</button></section>
+        ${isGold() ? '<p class="note">Sone ka rate badalte hi is product ki qeemat khud badal jaye gi.</p>' : `<section class="card">${inp('Bechne ka rate (1 ka)', 'items.0.rate', d.items[0].rate, NUM)}<button class="btn line sm" data-act="percent">Munafa % se rate nikalein</button></section>`}
         <section class="card" style="background:var(--k);color:#fff;gap:6px;font-size:17px" id="tot"></section>
         <button class="btn green" data-act="storeprod">Product save karein</button>${d.id ? '<button class="btn line sm neg" data-act="delprod">Product delete karein</button>' : ''}</main>`; },
 
@@ -285,6 +319,7 @@
         <div class="two"><button class="btn blue sm" data-act="ledger" data-v="-1">${s ? 'Raqam di' : 'Raqam mili'}</button><button class="btn line sm" data-act="ledger" data-v="1">${w ? 'Kaam likhein' : s ? 'Udhaar maal liya' : 'Udhaar diya'}</button></div>
         ${w ? `<div class="two"><div><div class="sub">Is mahine kaam</div><b>Rs ${money(sum(db.ledger.filter((l) => l.person === p.id && l.amount > 0 && l.date.startsWith(today().slice(0, 7))), (l) => l.amount))}</b></div><div><div class="sub">Is mahine tadaad</div><b>${sum(db.ledger.filter((l) => l.person === p.id && l.n && l.date.startsWith(today().slice(0, 7))), (l) => l.n)}</b></div></div><button class="btn yellow sm" data-act="wsend">Hisaab WhatsApp par bhejein</button>` : ''}${!s && b < 0 ? '<button class="btn line sm" data-act="refund">Raqam wapas ki</button>' : ''}
         ${!s && b > 0 ? '<button class="btn yellow sm" data-act="remindp">Yaad dehani bhejein</button>' : ''}</section>
+        ${isNaap() && !s ? `<h2>Naap</h2>${(p.naap || []).map((x) => `<section class="card" style="gap:8px"><button style="border:0;background:none;padding:0;text-align:start;display:flex;justify-content:space-between;align-items:center" data-act="ednaap" data-v="${x.id}"><span><b>${esc(U(x.n))}</b> <span class="sub">${esc(cat().sets[x.set] ? cat().sets[x.set][0] : '')} · ${dmy(x.at)}</span></span>${PEN()}</button>${naapGrid(x)}</section>`).join('')}<button class="btn blue sm" data-act="addnaap">+ Naya naap</button>` : ''}${isGold() ? `<h2>Sone ka khata</h2><section class="card">${goldBal(p.id).map(([k, w]) => `<div><div class="sub">${w > 0 ? 'In se sona lena hai' : 'In ka sona dena hai'} · ${Sona.kn(k)}</div><b style="font-size:20px" class="${w > 0 ? 'pos' : 'neg'}">${Sona.wtg(Math.abs(w))}</b></div>`).join('') || '<div class="sub">Koi sona baqi nahi</div>'}<div class="two"><button class="btn blue sm" data-act="goldgl" data-v="1">Sona diya</button><button class="btn line sm" data-act="goldgl" data-v="-1">Sona mila</button></div></section>${db.gl.some((x) => x.person === p.id) ? `<div class="list">${db.gl.filter((x) => x.person === p.id).sort((x, y) => (x.date < y.date ? 1 : -1)).map((x) => `${RowEd('edgl', x.id)}<span><b>${x.w > 0 ? 'Sona diya' : 'Sona mila'} · ${Sona.kn(x.k)}</b><span class="sub" style="display:block">${dmy(x.date)}${x.note ? ' · ' + esc(U(x.note)) : ''}</span></span><span style="display:flex;align-items:center;gap:10px"><span class="amt">${Sona.wt(Math.abs(x.w))}</span>${PEN()}</span></button>`).join('')}</div>` : ''}` : ''}
         ${p.address || p.note ? `<section class="card" style="gap:4px">${p.address ? `<div>${esc(U(p.address))}</div>` : ''}${p.note ? `<div class="sub" style="white-space:pre-line">${esc(U(p.note))}</div>` : ''}</section>` : ''}${os.length ? `<section class="card"><div class="two"><div><div class="sub">Kul order</div><b>${os.filter((o) => !o.cancel).length}</b></div><div><div class="sub">Kul khareedari</div><b>Rs ${money(sum(os, total))}</b></div></div></section><h2>Orders</h2><div class="list">${os.map((o) => `<button class="row" data-order="${o.id}"><span><b>No ${o.no}</b><span class="sub" style="display:block">${esc(o.items[0].name)} · ${o.cancel ? 'Cancel' : ST[o.st]}</span></span><span class="amt">${due(o) ? money(due(o)) : 'Clear'}</span></button>`).join('')}</div>` : ''}
         ${ls.length ? `<h2>Len den</h2><div class="list">${ls.map((l) => `${RowEd('edledger', l.id)}<span><b>${esc(l.note || (l.amount < 0 ? (s ? 'Raqam di' : 'Raqam mili') : w ? 'Kaam' : s ? 'Udhaar maal' : 'Udhaar'))}</b><span class="sub" style="display:block">${dmy(l.date)}</span></span><span style="display:flex;align-items:center;gap:10px"><span class="amt ${l.amount < 0 ? 'pos' : 'neg'}">${l.amount < 0 ? '-' : '+'}${money(Math.abs(l.amount))}</span>${PEN()}</span></button>`).join('')}</div>` : ''}<div class="two"><button class="btn line sm" data-act="editperson">Badlein</button><button class="btn line sm neg" data-act="delperson">Delete karein</button></div></main>`;
     },
@@ -316,17 +351,19 @@
         <div class="two"><div class="card" style="gap:0"><span class="sub">Aayi</span><span class="mono pos">${money(i)}</span></div><div class="card" style="gap:0"><span class="sub">Gayi</span><span class="mono neg">${money(o)}</span></div></div>
         <div class="list">${l.map((x) => `<button class="row" ${x.to}><b>${esc(x.t)}</b><span style="display:flex;align-items:center;gap:10px"><span class="amt ${x.a < 0 ? 'neg' : 'pos'}">${x.a < 0 ? '-' : '+'}${money(Math.abs(x.a))}</span>${PEN()}</span></button>`).join('') || none('Is din koi len den nahi')}</div><p class="note">Order ki wasooli, khata, karigar aur kharcha khud shamil hota hai.</p></main>`;
     },
-    catalog: () => { const l = db.products.filter((p) => num(p.item.rate)); return `${top('Rate list')}<main>${l.length ? `<p class="note">Jo products customer ko dikhane hain un par nishaan rakhein. Zyada se zyada 20.</p><div class="list">${l.map((p, i) => `<label class="row"><span style="display:flex;gap:12px;align-items:center"><input type="checkbox" data-pc="${p.id}" ${i < 20 ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--g);flex:none"><b>${esc(p.name)}</b></span><span class="amt">${money(num(p.item.rate))}</span></label>`).join('')}</div><button class="btn yellow" data-act="mkcatalog">Rate list banayein</button>` : none('Pehle Products mein cheezein aur rate likhein') + '<button class="btn blue" data-root="products">Products kholein</button>'}</main>`; },
+    catalog: () => { const l = db.products; return `${top('Catalog')}<main>${l.length ? `<p class="note">Jo products customer ko dikhane hain un par nishaan rakhein. Zyada se zyada 20. Tasveer product mein lagayein, wohi yahan aaye gi.</p><div class="list">${l.map((p, i) => `<label class="row"><span style="display:flex;gap:12px;align-items:center;min-width:0"><input type="checkbox" data-pc="${p.id}" ${i < 20 ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--g);flex:none">${p.photos[0] ? `<img data-img="${p.photos[0]}" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:10px;flex:none">` : ''}<span><b>${esc(p.name)}</b>${p.photos[0] ? '' : '<span class="sub neg" style="display:block">Tasveer nahi</span>'}</span></span><span class="amt">${money(num(p.item.rate))}</span></label>`).join('')}</div><button class="btn yellow" data-act="mkcatalog" data-v="1">Rate ke sath bhejein</button><button class="btn line" data-act="mkcatalog" data-v="">Rate ke baghair bhejein</button>` : none('Pehle Products mein cheezein, tasveer aur rate likhein') + '<button class="btn blue" data-root="products">Products kholein</button>'}</main>`; },
+    sona: () => { const g = db.gold, l = alive().map((p) => [p, goldBal(p.id)]).filter((x) => x[1].length), od = {}; real().forEach((o) => !o.cancel && o.pays.forEach((p) => { if (p.gold && p.date.startsWith(today().slice(0, 7))) od[p.gold.k] = (od[p.gold.k] || 0) + Sona.ratti(p.gold); })); const side = (t, sg) => { const r = l.flatMap(([p, b]) => b.filter(([, w]) => w * sg > 0).map(([k, w]) => `<button class="row" data-person="${p.id}"><span><b>${esc(U(p.name))}</b><span class="sub" style="display:block">${KIND[p.kind]} · ${Sona.kn(k)}</span></span><span class="amt ${sg > 0 ? 'pos' : 'neg'}">${Sona.wt(Math.abs(w))}</span></button>`)); return `<h2>${t}</h2><div class="list">${r.join('') || none('Kuch nahi')}</div>`; };
+      return `${top('Sone ka khata')}<main><div class="list">${g ? Sona.K.filter(([k]) => Sona.rate(g, k)).map(([k, n]) => `<div class="row"><b>${n}</b><span class="amt">${money(Sona.rate(g, k))}</span></div>`).join('') + `<div class="row"><span class="sub">Polish ${num(g.pol)} ratti fi tola · Kaat ${num(g.kaat)} ratti fi tola</span></div>` : none('Rate abhi nahi likha')}</div><button class="btn blue" data-act="setrate">Rate, polish aur kaat likhein</button>${side('Sona lena hai', 1)}${side('Sona dena hai', -1)}${Object.keys(od).length ? `<h2>Is mahine purana sona mila</h2><div class="list">${Object.entries(od).map(([k, w]) => `<div class="row"><b>${Sona.kn(k)}</b><span class="amt">${Sona.wtg(w)}</span></div>`).join('')}</div>` : ''}<p class="note">Karigar ko sona dein to us ke khatay mein "Sona diya" likhein, zewar wapas aaye to "Sona mila".</p></main>`; },
 
     settings: () => { const s = db.shop, lk = L.st === 'paid'; return `${top('Settings')}<main>
       <div class="list"><button class="row" data-act="edshop" ${lk ? 'disabled' : ''}><span class="sub">Karobar ka naam${lk ? ' (lock)' : ''}</span><b>${esc(U(s.name))}</b></button><button class="row" data-act="edcat"><span class="sub">Kaam${db.orders.length || lk ? ' (lock)' : ''}</span><b>${esc(catName())}</b></button>
       <button class="row" data-act="edinfo"><span class="sub">Mobile</span><b>${esc(s.mobile)}</b></button><button class="row" data-act="edinfo"><span class="sub">Pata</span><b>${s.address ? esc(U(s.address)) : 'Likhein'}</b></button><button class="row" data-act="edgmail" ${lk ? 'disabled' : ''}><span class="sub">Gmail${lk ? ' (lock)' : ''}</span><b>${esc(s.gmail)}</b></button><button class="row" data-act="edpay"><span class="sub">JazzCash / Easypaisa</span><b>${esc(s.pay ? s.pay.no : 'Likhein')}</b></button><button class="row" data-act="lang"><span class="sub">Zaban</span><b>${db.lang === 'ur' ? 'اردو' : 'Roman Urdu'}</b></button><button class="row" data-act="logo"><span class="sub">Logo</span><b>${s.logo ? 'Badlein' : 'Lagayein'}</b></button></div>
       <div class="list"><button class="row" data-go="license"><span><b>License</b></span><span class="amt ${L.st === 'end' ? 'neg' : 'pos'}">${L.st === 'paid' ? (L.p.x ? dmy(L.p.x) + ' tak' : 'Lifetime') : L.st === 'demo' ? 'Demo ' + L.left + ' din' : 'Khatam'}</span></button>
-      <button class="row" data-go="backup"><span><b>Backup</b></span><span class="amt">${lastBk() ? dmy(iso(lastBk())) : 'Abhi nahi hua'}</span></button><button class="row" data-go="trash"><span><b>Delete aur tabdeeli ka record</b></span><span class="amt">${db.trash.length || ''}</span></button><button class="row" data-go="saved"><span><b>Save ki hui cheezein</b></span><span class="amt">${db.saved.extras.length + db.saved.costs.length + db.saved.fields.length}</span></button></div>
+      <button class="row" data-go="backup"><span><b>Backup</b></span><span class="amt">${lastBk() ? dmy(iso(lastBk())) : 'Abhi nahi hua'}</span></button><button class="row" data-go="trash"><span><b>Delete aur tabdeeli ka record</b></span><span class="amt">${db.trash.length || ''}</span></button><button class="row" data-go="saved"><span><b>Save ki hui cheezein</b></span><span class="amt">${db.saved.extras.length + db.saved.costs.length + db.saved.fields.length + db.saved.naap.length}</span></button></div>
       <div class="list"><button class="row" data-act="setpin"><span><b>Hisaab ka PIN</b><span class="sub" style="display:block">Laagat, munafa aur khata chhupayein</span></span><span class="amt ${db.pin ? 'pos' : ''}">${db.pin ? 'Laga hua' : 'Band'}</span></button><button class="row" data-act="setremind"><span><b>Delivery ki yaad dehani</b></span><span class="amt">${db.remind} din pehle</span></button></div>
       <button class="btn line" data-act="help">Zahi Tech se madad</button><p class="note" style="text-align:center">Zahi Order ${esc(CFG.VERSION)}${CFG.TEST ? ' · TEST' : ''}<br>Zahi Tech · 0301-8820444</p></main>`; },
     trash: () => { const t = db.trash.slice().reverse(), g = db.log.slice().reverse().slice(0, 100), tm = (x) => { const d = new Date(x); return dmy(iso(x)) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }; return `${top('Delete aur tabdeeli')}<main><h2>Delete kiya hua</h2><p class="note">30 din tak wapas la sakte hain, us ke baad khud khatam ho jata hai.</p><div class="list">${t.map((x) => `<div class="row"><span><b>${esc(x.name)}</b><span class="sub" style="display:block">${tm(x.at)}</span></span><button class="btn tint sm" style="width:auto" data-act="untrash" data-v="${x.id}">Wapas layein</button></div>`).join('') || none('Kuch delete nahi kiya')}</div><h2>Tabdeeli ka record</h2><div class="list">${g.map((x) => `<div class="row"><span>${esc(x.t)}<span class="sub" style="display:block">${tm(x.at)}</span></span></div>`).join('') || none('Abhi koi tabdeeli nahi')}</div></main>`; },
-    saved: () => `${top('Save ki hui cheezein')}<main>${[['fields', 'Apne khanay'], ['extras', 'Mazeed cheezein'], ['costs', 'Laagat ki cheezein']].map(([k, t]) => `<h2>${t}</h2><div class="list">${db.saved[k].map((x, i) => `<div class="row"><b>${esc(x.name || x)}</b><button class="ib neg" data-act="rmsaved" data-k="${k}" data-v="${i}" aria-label="Hatayein">${ic('x', 20)}</button></div>`).join('') || none('Kuch nahi')}</div>`).join('')}</main>`,
+    saved: () => `${top('Save ki hui cheezein')}<main>${[['fields', 'Apne khanay'], ['extras', 'Mazeed cheezein'], ['costs', 'Laagat ki cheezein'], ...(isNaap() ? [['naap', 'Naap ke khanay']] : [])].map(([k, t]) => `<h2>${t}</h2><div class="list">${db.saved[k].map((x, i) => `<div class="row"><b>${esc(x.name || x)}</b><button class="ib neg" data-act="rmsaved" data-k="${k}" data-v="${i}" aria-label="Hatayein">${ic('x', 20)}</button></div>`).join('') || none('Kuch nahi')}</div>`).join('')}</main>`,
     license: () => `${top('License')}<main>${L.st === 'paid' ? `<section class="card" style="background:var(--g);color:#fff;gap:4px"><span style="font-size:23px;font-weight:700">Licensed</span><span>${L.p.x ? dmy(L.p.x) + ' tak' : 'Lifetime'}. Sirf is mobile aur is Gmail par.</span></section>`
       : `<section class="card" style="background:var(--y);gap:4px"><span style="font-size:22px;font-weight:700">${L.st === 'demo' ? 'Demo: ' + L.left + ' din baqi' : 'Muddat khatam'}</span><span>${L.st === 'demo' ? 'Demo mein sab kuch chalta hai.' : 'Purana hisaab, khata aur wasooli chalti rahegi. Naya order license ke baad banega.'}</span></section>`}
       <section class="card"><div><div class="sub">Aap ka Device Code</div><div class="mono">${dev}</div></div>
@@ -342,6 +379,7 @@
   const media = (o, ed) => `${o.photos.length ? `<div class="three">${o.photos.map((id) => `<div style="position:relative"><button style="border:0;padding:0;width:100%;background:none" data-act="zoom" data-v="${id}" aria-label="Tasveer kholein"><img data-img="${id}" alt="Order ki tasveer" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--l)"></button>${ed ? `<button class="ib red" style="position:absolute;right:4px;top:4px" data-act="rmphoto" data-v="${id}" aria-label="Tasveer hatayein">${ic('x', 18)}</button>` : ''}</div>`).join('')}</div>` : ''}${o.voice ? `<div style="display:flex;align-items:center;gap:6px"><audio controls data-aud="${o.voice}" style="flex:1;min-width:0"></audio>${ed ? `<button class="ib neg" data-act="rmvoice" aria-label="Awaaz hatayein">${ic('x')}</button>` : ''}</div>` : ''}`;
 
   const render = () => {
+    if (draft && (view.n === 'form' || view.n === 'pform')) regold(draft);
     const r = V[view.n]();
     $app.innerHTML = typeof r === 'string' ? r : r.html + r.res + r.end;
     if (view.n === 'form' || view.n === 'pform') totals();
@@ -352,6 +390,7 @@
   };
   const keep = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
   const totals = () => {
+    if (isGold()) { regold(draft); draft.items.forEach((i, n) => { const e = document.getElementById('gp' + n); if (e && i.g) e.innerHTML = goldBox(i.g); }); }
     if (draft.prod) {
       const c = lines$(draft.costs), rt = num(draft.items[0].rate), m = rt - c;
       document.getElementById('tot').innerHTML = `<div style="display:flex;justify-content:space-between"><span>Laagat</span><b>${money(c)}</b></div><div style="display:flex;justify-content:space-between"><span>Rate</span><b>${money(rt)}</b></div><div style="display:flex;justify-content:space-between;align-items:center"><span>Munafa${c && rt ? ' (' + Math.round(m / c * 100) + '%)' : ''}</span><span style="font:700 36px/1 'Barlow Condensed',sans-serif;color:${m < 0 ? '#FFB4AB' : 'var(--y)'}">Rs ${money(m)}</span></div>`;
@@ -363,21 +402,24 @@
   };
 
   // ---------- order form ----------
-  const newItem = (x = {}) => ({ id: uid(), name: '', l: '', w: '', h: '', u: 'ft', qty: '1', rate: '', f: {}, acc: [], costs: [], ...JSON.parse(JSON.stringify(x)) });
+  const newItem = (x = {}) => ({ id: uid(), name: '', l: '', w: '', h: '', u: 'ft', qty: '1', rate: '', f: {}, acc: [], costs: [], ...(isGold() ? { g: { k: '22', t: '', m: '', r: '', gr: '', pol: String(num(db.gold && db.gold.pol) || ''), mk: '', nag: '', nw: '', pc: '1', rate: String(Sona.rate(db.gold, '22') || '') } } : {}), ...JSON.parse(JSON.stringify(x)) });
   const fromProd = (p) => ({ ...newItem(p.item), costs: JSON.parse(JSON.stringify(p.costs)), pid: p.id, qty: '1' }); // laagat ki copy, taake purane order na badlein
   const openProd = (p) => { more = {}; draft = p ? { prod: true, id: p.id, name: p.name, items: [newItem(p.item)], costs: JSON.parse(JSON.stringify(p.costs)), photos: [...p.photos], voice: '' } : { prod: true, name: '', items: [newItem()], costs: [], photos: [], voice: '' }; go('pform'); };
   const canWrite = () => { if (L.st !== 'end') return true; UI.toast('Muddat khatam. Naya order license ke baad banega', true); go('license'); return false; };
   const startNew = (p) => { if (!canWrite()) return; more = {}; draft = { name: '', mobile: '', items: [p ? fromProd(p) : newItem()], extras: [], costs: [], pays: [], kiraya: '', discount: '', adv: '', date: iso(Date.now() + 7 * DAY), worker: '', urgent: false, note: '', photos: [], voice: '' }; go('form'); };
   const setPath = (p, v) => { let o = draft; const a = p.split('.'), k = a[0] === 'items' ? (a[2] === 'f' ? ['items', a[1], 'f', a.slice(3).join('.')] : a) : a; k.slice(0, -1).forEach((x) => { o = o[x]; }); o[k[k.length - 1]] = v; draft.touched = true; };
   const saveOrder = async (quote) => {
-    const d = draft;
+    const d = draft; regold(d);
     if (!d.name.trim()) return UI.toast('Customer ka naam likhein', true);
     if (d.items.some((i) => !i.name.trim())) return UI.toast('Cheez ka naam likhein', true);
     if (d.items.some((i) => num(i.qty) <= 0)) return UI.toast('Tadaad likhein', true);
+    if (d.items.some((i) => i.g && !Sona.ratti(i.g))) return UI.toast('Zewar ka wazan likhein', true);
+    if (d.items.some((i) => i.g && !num(i.g.rate))) return UI.toast('Sone ka rate likhein', true);
     if (itemsAmt(d) < 0) return UI.toast('Riayat total se zyada hai', true);
     const fresh = !d.id, wasQuote = d.quote;
     if (fresh && !canWrite()) return;
     const p = findPerson('c', d.name, d.mobile), { name, mobile, adv, touched, fixed, ...o } = d; if (fixed) p.fixed = 1;
+    o.items.forEach((x) => { if (!x.naap || !x.naap.ed) return; delete x.naap.ed; p.naap = p.naap || []; const c = JSON.parse(JSON.stringify(x.naap)), j = p.naap.findIndex((y) => y.id === c.id); if (j < 0) p.naap.push(c); else p.naap[j] = c; });
     o.person = p.id; o.quote = quote;
     if (fresh) { o.id = uid(); o.no = ++db.seq; o.st = 0; o.made = today(); }
     if (fresh || wasQuote) { if (!quote && num(adv)) o.pays = [{ id: uid(), amount: num(adv), date: today(), note: 'Advance' }]; if (quote) o.adv = adv; if (!quote) o.made = today(); }
@@ -413,11 +455,12 @@
 
   // ---------- receipt aur yaad dehani ----------
   const receipt = async (o) => {
-    const p = person(o.person), lines = o.items.map((i) => ({ t: i.name + (sizeTxt(i) ? ' ' + sizeTxt(i) : ''), s: `${num(i.qty)} x ${money(num(i.rate))}` + (i.f.Rang || i.acc.length ? ' · ' + [i.f.Rang, ...i.acc].filter(Boolean).join(', ') : ''), a: num(i.qty) * num(i.rate) }));
+    const p = person(o.person), lines = o.items.map((i) => (i.g ? { t: `${i.name} ${Sona.kn(i.g.k)}`, s: ['Rate fi tola: ' + money(num(i.g.rate)), ...goldRows(i.g).map(([t, a]) => t + ': ' + money(a)), num(i.qty) > 1 ? num(i.qty) + ' x ' + money(num(i.rate)) : '', num(i.g.pc) > 1 ? num(i.g.pc) + ' adad' : '', i.acc.join(', ')].filter(Boolean).join('\n'), a: num(i.qty) * num(i.rate) } : { t: i.name + (sizeTxt(i) ? ' ' + sizeTxt(i) : ''), s: `${num(i.qty)} x ${money(num(i.rate))}` + (i.f.Rang || i.acc.length || i.naap ? ' · ' + [i.naap && 'Naap: ' + i.naap.n, i.f.Rang, ...i.acc].filter(Boolean).join(', ') : ''), a: num(i.qty) * num(i.rate) }));
     o.extras.forEach((e) => lines.push({ t: e.name, a: e.amount }));
     if (num(o.kiraya)) lines.push({ t: 'Delivery kiraya', a: num(o.kiraya) });
     if (num(o.discount)) lines.push({ t: 'Riayat', a: -num(o.discount) });
-    const blob = await drawReceipt({ shop: db.shop, pay: !o.quote && !o.cancel && due(o) > 0 && db.shop.pay, cage: db.shop.cat === 'pinjra', noLabel: o.quote ? 'Quotation' : 'Order No', no: o.no, date: o.st === 3 ? o.delivered : o.made, name: p.name, lines, total: total(o), paid: o.quote ? num(o.adv) : paid(o), paidLabel: o.quote ? 'Advance' : o.pays.length > 1 ? 'Kul mila' : 'Advance mila', baqaya: o.quote ? total(o) - num(o.adv) : due(o), foot: o.cancel ? ['Order', 'Cancel'] : o.st === 3 ? ['Deliver ho gaya', dmy(o.delivered)] : o.date ? ['Delivery ki tareekh', dmy(o.date)] : null });
+    const og = o.pays.filter((x) => x.gold);
+    const blob = await drawReceipt({ parts: og.length && !o.quote ? [...og.map((x) => [x.note + ' ' + Sona.wt(Sona.ratti(x.gold)), x.amount]), ...(paid(o) - sum(og, (x) => x.amount) ? [['Raqam mili', paid(o) - sum(og, (x) => x.amount)]] : [])] : [], shop: db.shop, pay: !o.quote && !o.cancel && due(o) > 0 && db.shop.pay, cage: db.shop.cat === 'pinjra', noLabel: o.quote ? 'Quotation' : 'Order No', no: o.no, date: o.st === 3 ? o.delivered : o.made, name: p.name, lines, total: total(o), paid: o.quote ? num(o.adv) : paid(o), paidLabel: o.quote ? 'Advance' : o.pays.length > 1 ? 'Kul mila' : 'Advance mila', baqaya: o.quote ? total(o) - num(o.adv) : due(o), foot: o.cancel ? ['Order', 'Cancel'] : o.st === 3 ? ['Deliver ho gaya', dmy(o.delivered)] : o.date ? ['Delivery ki tareekh', dmy(o.date)] : null });
     const u = URL.createObjectURL(blob);
     if (await Z.UI.sheetHtml(`<h2>Receipt tayyar hai</h2><img src="${u}" alt="Receipt" style="width:100%;border-radius:12px"><button class="btn yellow" data-y>WhatsApp par bhejein</button><button class="btn plain" data-x>Band karein</button>`)) await Z.shareFile('receipt-' + o.no + '.png', blob, 'Receipt ' + o.no, p.mobile || '');
     URL.revokeObjectURL(u);
@@ -552,6 +595,9 @@
   const setLang = () => window.Lang && Lang.set(db.lang === 'ur');
   const sure = (nm) => UI.confirm('Delete karein?', nm + '. 30 din tak Settings se wapas la sakte hain.', 'Delete', true);
   const drop = async (k, x, nm) => { if (!(await sure(nm))) return; db[k] = db[k].filter((y) => y !== x); bin(k, nm, x); await upd('Delete ho gaya'); };
+  const wtF = (g) => [['t', 'Tola'], ['m', 'Masha'], ['r', 'Ratti'], ['gr', 'Ya gram mein']].map(([k, l]) => ({ k, l, v: (g && k !== 'gr' && num(g[k])) || '', t: 'num' }));
+  const wtV = (r) => { const s = r.gr ? Sona.split(Sona.fromGram(r.gr)) : r; return { t: String(num(s.t) || ''), m: String(num(s.m) || ''), r: String(num(s.r) || '') }; };
+  const goldW = async (t, g, sub) => { const r = await UI.form(t, wtF(g), 'Aage chalein', sub, '', true); if (!r) return null; const v = wtV(r); if (!Sona.ratti(v)) { UI.toast('Wazan likhein', true); return null; } return { ...v, gr: '' }; };
   const A = {
     back,
     reg1: () => { const g = document.getElementById('gmail').value.trim().toLowerCase(); if (!/^[^\s@]+@gmail\.com$/.test(g)) return UI.toast('Sahi Gmail likhein', true); view.a.gmail = g; go('reg2', { gmail: g }); },
@@ -570,17 +616,65 @@
     tab: (v) => { view.a.tab = v; view.a.max = 0; keep(); }, morerows: () => { view.a.max = (view.a.max || 60) + 60; keep(); },
     ktab: (v) => { view.a.dena = v; keep(); }, etab: (v) => { view.a.k = v; keep(); }, rtab: (v) => { view.a.day = v; keep(); },
     month: (v) => { const [y, m] = (view.a.m || today().slice(0, 7)).split('-').map(Number); view.a.m = iso(new Date(y, m - 1 + +v, 1)).slice(0, 7); keep(); },
-next: async (v) => {
+karat: (v, e) => { const g = draft.items[+e.dataset.n].g; g.k = v; g.rate = String(Sona.rate(db.gold, v) || ''); draft.touched = true; keep(); },
+    setrate: async () => {
+      const g = db.gold || {}, r = await UI.form('Aaj ka rate (fi tola)', [{ k: 'r24', l: 'Sona 24K, 1 tola', v: g.r24 || '', t: 'num', req: 1 }, { k: 'ag', l: 'Chandi 1 tola (agar kaam karte hain)', v: g.ag || '', t: 'num' }, { k: 'pol', l: 'Polish: ratti fi tola', v: g.pol || '', t: 'num' }, { k: 'kaat', l: 'Purane sone ki kaat: ratti fi tola', v: g.kaat || '', t: 'num' }], 'Save karein', '22K, 21K aur 18K ka rate khud ban jaye ga. Purane order nahi badlenge.'); if (!r) return false;
+      if (g.r24 && g.r24 !== r.r24) jot(`Sone ka rate Rs ${money(g.r24)} se Rs ${money(r.r24)}`); db.gold = { ...r, at: today() };
+      db.products.forEach((p) => { if (!p.item.g) return; p.item.g.rate = String(Sona.rate(db.gold, p.item.g.k)); const d = { prod: 1, items: [p.item], costs: p.costs }; regold(d); p.costs = d.costs; }); await upd('Rate save ho gaya'); return true;
+    },
+    oldgold: async (v) => {
+      const o = cur(), x = v && o.pays.find((p) => p.id === v), g0 = x ? x.gold : null, k = g0 ? g0.k : await UI.pick('Purana sona kitne karat ka hai?', Sona.K); if (!k) return;
+      const r = await UI.form('Purana sona: ' + Sona.kn(k), [...wtF(g0), { k: 'kaat', l: 'Kaat (ratti fi tola)', v: g0 ? g0.kaat : (db.gold || {}).kaat || '', t: 'num' }, { k: 'rate', l: 'Rate fi tola', v: g0 ? g0.rate : Sona.rate(db.gold, k) || '', t: 'num', req: 1 }, { k: 'date', l: 'Tareekh', v: x ? x.date : today(), t: 'date' }], 'Bill se kam karein', 'Kaat nikal kar jo sona bache ga us ki qeemat bill se kam ho gi.', x && 'Delete karein', true); if (!r) return;
+      const nm = `Order ${o.no} ka purana sona${x ? ' Rs ' + money(x.amount) : ''}`; if (r.del) { if (!(await sure(nm))) return; o.pays = o.pays.filter((p) => p !== x); bin('pay', nm, { o: o.id, x }); return upd('Delete ho gaya'); }
+      const g = { k, ...wtV(r), kaat: r.kaat, rate: r.rate }, c = Sona.old(g); if (!c.w) return UI.toast('Wazan likhein', true);
+      const n = { amount: c.total, date: r.date || today(), note: 'Purana sona ' + Sona.kn(k), gold: g }; if (x) { jot(`${nm} se Rs ${money(c.total)}`); Object.assign(x, n); } else o.pays.push({ id: uid(), ...n });
+      await upd(`Saaf sona ${Sona.wt(c.net)} = Rs ${money(c.total)}`);
+    },
+    gold2w: () => { const p = alive('w').find((x) => x.name.toLowerCase() === cur().worker.trim().toLowerCase()) || findPerson('w', cur().worker); go('person', { id: p.id, no: cur().no }); },
+    goldgl: async (v) => {
+      const k = await UI.pick('Kitne karat ka?', Sona.K); if (!k) return; const r = await UI.form((+v > 0 ? 'Sona diya: ' : 'Sona mila: ') + Sona.kn(k), [...wtF(), { k: 'date', l: 'Tareekh', v: today(), t: 'date' }, { k: 'note', l: 'Note', v: view.a.no ? 'Order ' + view.a.no : '' }], 'Save karein', '', '', true); if (!r) return;
+      const w = Sona.ratti(wtV(r)); if (!w) return UI.toast('Wazan likhein', true); db.gl.push({ id: uid(), person: view.a.id, k, w: w * +v, date: r.date || today(), note: r.note }); await upd('Likh diya');
+    },
+    edgl: async (v) => {
+      const x = db.gl.find((y) => y.id === v), nm = `${person(x.person).name} · sona ${Sona.wt(Math.abs(x.w))} ${Sona.kn(x.k)}`, r = await UI.form('Sone ka len den badlein', [...wtF(Sona.split(Math.abs(x.w))), { k: 'date', l: 'Tareekh', v: x.date, t: 'date' }, { k: 'note', l: 'Note', v: x.note }], 'Save karein', '', 'Delete karein', true); if (!r) return;
+      if (r.del) return drop('gl', x, nm); const w = Sona.ratti(wtV(r)); if (!w) return UI.toast('Wazan likhein', true); jot(`${nm} se ${Sona.wt(w)}`); Object.assign(x, { w: w * Math.sign(x.w), date: r.date || x.date, note: r.note }); await upd('Badal diya');
+    },
+    naap: async (v) => {
+      const i = draft.items[+v], p = known(draft), m = new Map(); ((p && p.naap) || []).forEach((x) => m.set(x.id, x)); draft.items.forEach((x) => { if (x.naap && (x.naap.ed || !m.has(x.naap.id))) m.set(x.naap.id, x.naap); });
+      let c = 'new'; if (m.size) { c = await UI.pick('Naap chunein', [...[...m.values()].map((x) => [x.id, U(naapTxt(x))]), ['new', '+ Naya naap'], ...(i.naap ? [['edit', 'Yeh naap badlein'], ['off', 'Naap hatayein']] : [])]); if (!c) return; }
+      if (c === 'off') i.naap = null; else if (c === 'new' || c === 'edit') { const r = await naapForm(c === 'edit' ? i.naap : null); if (!r) return; i.naap = { ...r, ed: 1 }; draft.items.forEach((x) => { if (x.naap && x.naap.id === r.id) x.naap = { ...r, ed: 1 }; }); } else i.naap = JSON.parse(JSON.stringify(m.get(c)));
+      draft.touched = true; keep();
+    },
+    addnaap: async () => { const p = person(view.a.id), r = await naapForm(); if (r) { (p.naap = p.naap || []).push(r); await upd('Naap save ho gaya'); } },
+    ednaap: async (v) => { const p = person(view.a.id), x = p.naap.find((y) => y.id === v), r = await naapForm({ ...x, del: 'Delete karein' }); if (!r) return; const nm = `${p.name} · naap ${x.n}`; if (r.del) { if (!(await sure(nm))) return; p.naap = p.naap.filter((y) => y !== x); bin('naap', nm, { p: p.id, x }); return upd('Delete ho gaya'); } jot(nm + ' badla'); Object.assign(x, r); await upd('Badal diya'); },
+    parchi: async () => {
+      const o = cur(), ph = []; for (const id of o.photos.slice(0, 2)) { const b = await kv.get('m:' + id); if (b) ph.push(await Z.toB64(b)); }
+      const w = alive('w').find((x) => x.name.toLowerCase() === (o.worker || '').trim().toLowerCase());
+      const items = o.items.map((i) => ({ t: (i.g ? '' : num(i.qty) + ' ') + i.name + (i.g ? ' ' + Sona.kn(i.g.k) : ''), rows: [...(i.g ? [['Wazan', Sona.wtg(Sona.ratti(i.g))], ...(num(i.g.nw) ? [['Nag ka wazan', num(i.g.nw) + ' ratti']] : []), ...(num(i.g.pc) > 1 ? [['Adad', i.g.pc]] : [])] : []), ...(sizeTxt(i) ? [['Size', sizeTxt(i)]] : []), ...Object.entries(i.f || {}).filter(([, v]) => v), ...(i.acc.length ? [['Sath', i.acc.join(', ')]] : [])], naap: i.naap ? naapRows(i.naap.v) : [], who: i.naap ? i.naap.n + (i.naap.note ? ' · ' + i.naap.note : '') : '' }));
+      const blob = await drawParchi({ shop: db.shop.name, no: o.no, date: o.date, name: person(o.person).name, worker: o.worker, urgent: o.urgent, items, extras: o.extras.map((e) => e.name), note: o.note, ph }), u = URL.createObjectURL(blob);
+      if (await UI.sheetHtml(`<h2>Karigar ki parchi</h2><img src="${u}" alt="Parchi" style="width:100%;border-radius:12px"><button class="btn yellow" data-y>WhatsApp par bhejein</button><button class="btn plain" data-x>Band karein</button>`)) await Z.shareFile('parchi-' + o.no + '.png', blob, 'Parchi ' + o.no, (w && w.mobile) || '');
+      URL.revokeObjectURL(u);
+    },
+    readymsg: () => { const o = cur(), p = person(o.person), b = due(o); if (!p.mobile) return UI.toast('Is customer ka mobile number likhein', true); Z.waText(p.mobile, `Assalam o Alaikum ${p.name},\nAap ka order tayyar hai.\nOrder No: ${o.no}\n${o.items.map((i) => (i.g ? '' : num(i.qty) + ' ') + i.name).join(', ')}\n${b > 0 ? 'Baqaya: Rs ' + money(b) + '\n' : ''}Jab chahein aa kar le jayein.\n${db.shop.name}\n${db.shop.mobile}`); },
+    again: () => { if (!canWrite()) return; const o = cur(), p = person(o.person); more = {}; const items = JSON.parse(JSON.stringify(o.items)); items.forEach((i) => { i.id = uid(); const nn = i.naap && (p.naap || []).find((x) => x.id === i.naap.id); if (nn) i.naap = JSON.parse(JSON.stringify(nn)); if (i.g) i.g.rate = String(Sona.rate(db.gold, i.g.k) || i.g.rate); }); draft = { name: p.name, mobile: p.mobile || '', items, extras: JSON.parse(JSON.stringify(o.extras)), costs: JSON.parse(JSON.stringify(o.costs)), pays: [], kiraya: o.kiraya, discount: '', adv: '', date: iso(Date.now() + 7 * DAY), worker: o.worker, urgent: false, note: o.note, photos: [], voice: '', lock: o.lock }; go('form'); },
+    next: async (v) => {
       const o = db.orders.find((x) => x.id === v); let msg = '';
       if (o.st === 0) {
         const rd = canReady(o);
         if (rd && (await UI.confirm('Tayyar maal se dein?', 'Yeh cheezein bani hui rakhi hain. Haan karein to order seedha Tayyar ho jaye ga.', 'Haan, tayyar se'))) { o.ready = rd; moveReady(o, -1); o.st = 2; return upd('Tayyar maal se de diya'); }
         if (takeMat(o)) msg = 'Maal stock se kam ho gaya';
       }
+      if (o.st === 1 && isGold() && !(o.ready || []).length) for (const i of o.items.filter((x) => x.g)) {
+        const r = await goldW(i.name + ' ka asal wazan', i.g, 'Ban kar jo wazan nikla wohi likhein. Qeemat khud theek ho jaye gi.'); if (!r) return; Object.assign(i.g, r); regold(o); if ((o.used || []).length) takeMat(o);
+      }
       if (o.st === 1 && (o.worker || alive('w').length)) {
         const r = await UI.form('Kis ne banaya?', [{ k: 'w', l: 'Karigar', v: o.worker, list: alive('w').map((p) => p.name) }, { k: 'a', l: 'Us ki mazdoori', v: labour(o) || '', t: 'num' }], 'Tayyar', 'Khud banaya ho to khali chhor dein.');
         if (!r) return; o.worker = r.w;
         if (r.w && r.a) { db.ledger.push({ id: uid(), person: findPerson('w', r.w).id, amount: r.a, date: today(), note: `Order ${o.no} · ${qty(o)} ${o.items[0].name}`, order: o.id, n: qty(o) }); msg = U(r.w) + ' ke khatay mein Rs ' + money(r.a); }
+      }
+      if (o.st === 2 && isGold() && o.lock === 'deliver') {
+        if (!db.gold || db.gold.at !== today()) { UI.toast('Pehle aaj ka rate likhein', true); if (!(await A.setrate())) return; }
+        const was = total(o); o.items.forEach((i) => { if (i.g) i.g.rate = String(Sona.rate(db.gold, i.g.k)); }); regold(o); if (total(o) !== was) jot(`Order ${o.no}: delivery ke din ka rate, total Rs ${money(was)} se Rs ${money(total(o))}`);
       }
       if (o.st === 2) {
         const b = due(o), r = await UI.form('Deliver kar diya?', [{ k: 'got', l: 'Abhi kitni raqam mili', v: b > 0 ? b : '', t: 'num' }, { k: 'date', l: 'Tareekh', v: today(), t: 'date' }], 'Deliver', b > 0 ? 'Baqaya Rs ' + money(b) + '. Kuch na mila ho to 0 likhein.' : '');
@@ -611,6 +705,7 @@ next: async (v) => {
       const r = await UI.form('Counter sale: ' + p.name, [{ k: 'q', l: 'Tadaad (rakhe hain ' + p.ready + ')', v: 1, t: 'num', req: 1 }, { k: 'rate', l: 'Rate (1 ka)', v: p.item.rate, t: 'num', req: 1 }, { k: 'name', l: 'Customer (na likhein to Counter)' }, { k: 'mobile', l: 'Mobile', t: 'tel' }, { k: 'udh', l: 'Poori raqam nahi mili', t: 'check' }, { k: 'got', l: 'Kitni mili (upar nishaan ho to)', t: 'num' }], 'Bech diya'); if (!r) return;
       if (r.q > p.ready) return UI.toast('Sirf ' + p.ready + ' rakhe hain', true); if (r.udh && !r.name) return UI.toast('Udhaar ke liye customer ka naam likhein', true);
       const got = r.udh ? r.got : r.q * r.rate, o = { id: uid(), no: ++db.seq, person: findPerson('c', r.name || 'Counter', r.mobile).id, items: [{ ...fromProd(p), qty: String(r.q), rate: String(r.rate) }], extras: [], costs: [], pays: got ? [{ id: uid(), amount: got, date: today(), note: 'Counter' }] : [], kiraya: '', discount: '', date: '', made: today(), delivered: today(), worker: '', urgent: false, note: '', photos: [], voice: '', st: 3, quote: false, counter: 1, ready: [{ p: p.id, q: r.q }] };
+      if (o.items[0].g) { regold(o); const df = r.rate - num(o.items[0].rate); if (df > 0) o.items[0].g.mk = String(num(o.items[0].g.mk) + df); else if (df < 0) o.discount = String(-df * r.q); regold(o); }
       moveReady(o, -1); db.orders.push(o); await save(); go('order', { id: o.id }); UI.toast('Bik gaya');
     },
     sendbuy: () => Z.waText('', 'Maal ki list:\n' + shopping().map((x) => `${x.n}: ${x.q} ${x.u}`).join('\n')),
@@ -619,11 +714,11 @@ next: async (v) => {
     count: async () => { const r = await UI.form('Gin kar milayein', [{ k: 'a', l: 'Asal mein kitni raqam nikli', t: 'num' }], 'Milayein', 'App ke hisaab se Rs ' + money(inHand()) + ' honi chahiye.'); if (!r) return; const d = r.a - inHand(); if (Math.round(d)) db.cash.push({ id: uid(), date: today(), amount: d, note: 'Ginti ka farq' }); view.a.d = ''; await upd(!Math.round(d) ? 'Galla bilkul barabar hai' : 'Farq Rs ' + money(d) + ' likh diya'); },
     edcash: async (v) => { const x = db.cash.find((c) => c.id === v), r = await UI.form('Raqam badlein', [{ k: 'a', l: x.amount < 0 ? 'Raqam nikali' : 'Raqam aayi', v: Math.abs(x.amount), t: 'num', req: 1 }, { k: 'date', l: 'Tareekh', v: x.date, t: 'date' }, { k: 'note', l: 'Kis liye', v: x.note }], 'Save karein', '', 'Delete karein'); if (!r) return; const nm = `${x.note} Rs ${money(Math.abs(x.amount))}`; if (r.del) return drop('cash', x, nm); jot(`Galla: ${nm} se Rs ${money(r.a)}`); Object.assign(x, { amount: r.a * Math.sign(x.amount), date: r.date || x.date, note: r.note }); await upd('Badal diya'); },
     gday: (v) => { const n = iso(Date.parse(view.a.d || today()) + +v * DAY); if (n <= today()) view.a.d = n; keep(); },
-    mkcatalog: async () => {
+    mkcatalog: async (v) => {
       const ids = [...$app.querySelectorAll('[data-pc]:checked')].map((x) => x.dataset.pc); if (!ids.length) return UI.toast('Kam az kam 1 product chunein', true); if (ids.length > 20) return UI.toast('20 se zyada na chunein', true);
-      const l = []; for (const id of ids) { const p = db.products.find((x) => x.id === id), b = p.photos[0] && (await kv.get('m:' + p.photos[0])); l.push({ name: p.name, sub: [sizeTxt(p.item), p.item.f.Rang].filter(Boolean).join(', '), rate: num(p.item.rate), img: b ? await Z.toB64(b) : '' }); }
+      const l = []; for (const id of ids) { const p = db.products.find((x) => x.id === id), b = p.photos[0] && (await kv.get('m:' + p.photos[0])); l.push({ name: p.name, sub: [p.item.g ? Sona.kn(p.item.g.k) + ' ' + Sona.wt(Sona.ratti(p.item.g)) : '', sizeTxt(p.item), p.item.f.Rang].filter(Boolean).join(', '), rate: v ? num(p.item.rate) : 0, img: b ? await Z.toB64(b) : '' }); }
       const blob = await drawCatalog(db.shop, l, today()), u = URL.createObjectURL(blob);
-      if (await UI.sheetHtml(`<h2>Rate list tayyar hai</h2><img src="${u}" alt="Rate list" style="width:100%;border-radius:12px"><button class="btn yellow" data-y>WhatsApp par bhejein</button><button class="btn plain" data-x>Band karein</button>`)) await Z.shareFile('rate-list-' + today() + '.png', blob, 'Rate list', '');
+      if (await UI.sheetHtml(`<h2>Catalog tayyar hai</h2><img src="${u}" alt="Catalog" style="width:100%;border-radius:12px"><button class="btn yellow" data-y>WhatsApp par bhejein</button><button class="btn plain" data-x>Band karein</button>`)) await Z.shareFile('catalog-' + today() + '.png', blob, 'Catalog', '');
       URL.revokeObjectURL(u);
     },
     relock: () => { unlocked = false; keep(); },
@@ -651,7 +746,7 @@ next: async (v) => {
     rmauto: (v) => { draft.items[+v].costs = []; draft.touched = true; keep(); },
     percent: async () => { const c = lines$(draft.costs); if (!c) return UI.toast('Pehle laagat likhein', true); const r = await UI.form('Munafa % se rate', [{ k: 'p', l: 'Laagat par kitna % munafa', t: 'num', req: 1, v: 40 }], 'Rate lagayein', 'Laagat Rs ' + money(c)); if (!r) return; draft.items[0].rate = String(Math.ceil(c * (1 + r.p / 100) / 10) * 10); draft.touched = true; keep(); },
     storeprod: async () => {
-      const d = draft, i = d.items[0]; if (!i.name.trim()) return UI.toast('Cheez ka naam likhein', true); if (!num(i.rate)) return UI.toast('Bechne ka rate likhein', true);
+      const d = draft, i = d.items[0]; if (!i.name.trim()) return UI.toast('Cheez ka naam likhein', true); if (i.g && !Sona.ratti(i.g)) return UI.toast('Zewar ka wazan likhein', true); if (!num(i.rate)) return UI.toast(i.g ? 'Sone ka rate likhein' : 'Bechne ka rate likhein', true);
       const { id, qty: qq, costs: cc, ...it } = i, p = { id: d.id || uid(), name: d.name.trim() || i.name + (sizeTxt(i) ? ' ' + sizeTxt(i) : ''), item: it, costs: d.costs, photos: d.photos };
       const was = db.products.find((x) => x.id === p.id); if (was) p.ready = was.ready;
       const n = db.products.findIndex((x) => x.id === p.id); if (n < 0) db.products.push(p); else db.products[n] = p;
@@ -667,7 +762,7 @@ next: async (v) => {
     saveorder: () => saveOrder(false), savequote: () => saveOrder(true), edit: () => editOrder(cur()), confirmquote: () => canWrite() && editOrder(cur(), true),
     receipt: () => receipt(cur()),
     pay: async () => { const o = cur(), r = await UI.form('Wasooli likhein', [{ k: 'amount', l: 'Raqam mili', v: due(o) > 0 ? due(o) : '', t: 'num', req: 1 }, { k: 'date', l: 'Tareekh', v: today(), t: 'date' }, { k: 'note', l: 'Note', ph: 'Cash, JazzCash' }]); if (r) { o.pays.push({ id: uid(), amount: r.amount, date: r.date || today(), note: r.note }); await upd('Wasooli likh di'); } },
-    edpay1: async (v) => { const o = cur(), x = o.pays.find((p) => p.id === v), r = await UI.form('Wasooli badlein', [{ k: 'amount', l: 'Raqam mili', v: x.amount, t: 'num', req: 1 }, { k: 'date', l: 'Tareekh', v: x.date, t: 'date' }, { k: 'note', l: 'Note', v: x.note }], 'Save karein', '', 'Delete karein'); if (!r) return; const nm = `Order ${o.no} ki wasooli Rs ${money(x.amount)}`; if (r.del) { if (!(await sure(nm))) return; o.pays = o.pays.filter((p) => p !== x); bin('pay', nm, { o: o.id, x }); return upd('Delete ho gaya'); } jot(`${nm} se Rs ${money(r.amount)}`); Object.assign(x, { amount: r.amount, date: r.date || x.date, note: r.note }); await upd('Badal diya'); },
+    edpay1: async (v) => { const o = cur(), x = o.pays.find((p) => p.id === v); if (x.gold) return A.oldgold(v); const r = await UI.form('Wasooli badlein', [{ k: 'amount', l: 'Raqam mili', v: x.amount, t: 'num', req: 1 }, { k: 'date', l: 'Tareekh', v: x.date, t: 'date' }, { k: 'note', l: 'Note', v: x.note }], 'Save karein', '', 'Delete karein'); if (!r) return; const nm = `Order ${o.no} ki wasooli Rs ${money(x.amount)}`; if (r.del) { if (!(await sure(nm))) return; o.pays = o.pays.filter((p) => p !== x); bin('pay', nm, { o: o.id, x }); return upd('Delete ho gaya'); } jot(`${nm} se Rs ${money(r.amount)}`); Object.assign(x, { amount: r.amount, date: r.date || x.date, note: r.note }); await upd('Badal diya'); },
     orddates: async () => { const o = cur(), r = await UI.form('Tareekhein badlein', [{ k: 'made', l: 'Order kab book hua', v: o.made, t: 'date', req: 1 }, { k: 'date', l: 'Delivery tareekh', v: o.date, t: 'date' }, ...(o.st === 3 ? [{ k: 'delivered', l: 'Kab deliver hua', v: o.delivered, t: 'date', req: 1 }] : [])]); if (r) { Object.assign(o, r); jot(`Order ${o.no} ki tareekh badli`); await upd('Badal diya'); } },
     pickcust: async () => { const id = await UI.pick('Customer chunein', alive('c').filter((p) => p.name !== 'Counter').sort(byName).map((p) => [p.id, U(p.name) + (p.mobile ? ' · ' + p.mobile : '') + (p.fixed ? ' · Permanent' : '')])); if (!id) return; const p = person(id); draft.name = p.name; draft.mobile = p.mobile || ''; draft.touched = true; keep(); },
     ptab: (v) => { view.a.k = v; keep(); },
@@ -680,7 +775,7 @@ next: async (v) => {
       const used = o.used || []; (o.ready || []).length && moveReady(o, 1); giveMat(o); o.used = used; db.ledger = db.ledger.filter((l) => l.order !== o.id); db.orders = db.orders.filter((x) => x !== o); bin('order', nm, { o, w }); await save(); await back(); UI.toast('Order delete ho gaya');
     },
     delperson: async () => {
-      const p = person(view.a.id), has = db.orders.some((o) => o.person === p.id), b = Math.round(balance(p)), l = db.ledger.filter((x) => x.person === p.id);
+      const p = person(view.a.id); if (goldBal(p.id).length) return UI.toast('Pehle sone ka hisaab clear karein', true); const has = db.orders.some((o) => o.person === p.id), b = Math.round(balance(p)), l = db.ledger.filter((x) => x.person === p.id);
       if (has && b) return UI.toast('Pehle hisaab clear karein ya ghalat order delete karein', true);
       if (!(await UI.confirm(p.name + ' ko delete karein?', has ? 'Naam list se hat jaye ga, purane order mehfooz rahenge.' : l.length ? 'Is ka len den bhi hat jaye ga. 30 din tak wapas la sakte hain.' : '30 din tak wapas la sakte hain.', 'Delete', true))) return;
       if (has) p.gone = 1; else { db.people = db.people.filter((x) => x !== p); db.ledger = db.ledger.filter((x) => x.person !== p.id); }
@@ -691,7 +786,8 @@ next: async (v) => {
       if (t.kind === 'order') { if (!person(d.o.person)) return UI.toast('Pehle is ka customer wapas layein', true); db.orders.push(d.o); db.ledger.push(...d.w); moveReady(d.o, -1); (d.o.used || []).forEach((u) => { const m = db.mats.find((x) => x.id === u.m); if (m) m.qty = r3(m.qty - u.q); }); }
       else if (t.kind === 'person') { const p = person(d.p.id); if (p) delete p.gone; else db.people.push(d.p); db.ledger.push(...d.l); }
       else if (t.kind === 'pay') { const o = db.orders.find((x) => x.id === d.o); if (!o) return UI.toast('Pehle order wapas layein', true); o.pays.push(d.x); }
-      else if (t.kind === 'ledger' && !person(d.person)) return UI.toast('Pehle khata wapas layein', true);
+      else if (t.kind === 'naap') { const p = person(d.p); if (!p) return UI.toast('Pehle is ka customer wapas layein', true); (p.naap = p.naap || []).push(d.x); }
+      else if ((t.kind === 'ledger' || t.kind === 'gl') && !person(d.person)) return UI.toast('Pehle khata wapas layein', true);
       else db[t.kind].push(d);
       db.trash = db.trash.filter((x) => x !== t); jot('Wapas laya: ' + t.name); await upd('Wapas aa gaya');
     },
@@ -762,6 +858,7 @@ next: async (v) => {
     const b = e.target.dataset.b;
     if (b && draft) {
       setPath(b, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+      const gm = b.match(/^items\.(\d+)\.g\.(t|m|r|gr)$/); if (gm) { const g = draft.items[+gm[1]].g, put = (k, x) => { g[k] = x; $app.querySelector(`[data-b="items.${gm[1]}.g.${k}"]`).value = x; }; if (gm[2] === 'gr') { const s = Sona.split(Sona.fromGram(g.gr)); for (const k of 'tmr') put(k, String(s[k] || '')); } else { const w = Sona.ratti(g); put('gr', w ? String(+Sona.gram(w).toFixed(3)) : ''); } }
       if (b === 'name') { const p = db.people.find((q) => q.kind === 'c' && q.mobile && q.name.toLowerCase() === e.target.value.trim().toLowerCase()), m = $app.querySelector('[data-b=mobile]'); if (p && !m.value) { m.value = p.mobile; draft.mobile = p.mobile; } }
       totals();
     }
